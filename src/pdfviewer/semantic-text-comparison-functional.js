@@ -14,7 +14,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     function verb(n) { return function (v) { return step([n, v]); }; }
     function step(op) {
         if (f) throw new TypeError("Generator is already executing.");
-        while (_) try {
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
             if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
             if (y = 0, t) op = [op[0] & 2, t.value];
             switch (op[0]) {
@@ -37,7 +37,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 /**
- * Semantic Text Comparison sample using PdfComparer - Functional Component
+ * Semantic Text Comparison sample using PdfComparerComponent - Functional Component
  */
 var React = require("react");
 var ej2_react_pdfviewer_1 = require("@syncfusion/ej2-react-pdfviewer");
@@ -45,6 +45,28 @@ var ej2_react_buttons_1 = require("@syncfusion/ej2-react-buttons");
 var ej2_react_inputs_1 = require("@syncfusion/ej2-react-inputs");
 var sample_base_1 = require("../common/sample-base");
 require("./pdf.component.css");
+var PdfUploaderControl = React.memo(function PdfUploaderControl(_a) {
+    var id = _a.id, title = _a.title, uploaderRef = _a.uploaderRef, dropAreaRef = _a.dropAreaRef, onFileSelected = _a.onFileSelected;
+    React.useEffect(function () {
+        var uploader = uploaderRef.current;
+        var dropArea = dropAreaRef.current;
+        if (uploader && dropArea) {
+            uploader.dropArea = dropArea;
+        }
+    }, [uploaderRef, dropAreaRef]);
+    var handleSelected = function (args) {
+        var _a, _b;
+        var selectedFile = (_b = (_a = args.filesData) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.rawFile;
+        if (selectedFile) {
+            onFileSelected(selectedFile);
+        }
+    };
+    return (React.createElement(React.Fragment, null,
+        React.createElement("div", { className: "text-comparison-uploader-top-row" },
+            React.createElement("button", { className: "text-comparison-file-button e-css e-btn", type: "button", onClick: function () { var _a; return (_a = uploaderRef.current) === null || _a === void 0 ? void 0 : _a.element.click(); } }, "Choose file"),
+            React.createElement("span", { className: "text-comparison-uploader-title" }, title)),
+        React.createElement(ej2_react_inputs_1.UploaderComponent, { id: id, ref: uploaderRef, cssClass: "text-comparison-file-input", multiple: false, allowedExtensions: ".pdf", selected: handleSelected })));
+});
 function SemanticTextComparison() {
     var _this = this;
     var pdfComparerRef = React.useRef(null);
@@ -57,6 +79,8 @@ function SemanticTextComparison() {
     var _c = React.useState(false), showUploaders = _c[0], setShowUploaders = _c[1];
     var _d = React.useState('https://cdn.syncfusion.com/content/pdf/original-document.pdf'), originalFilePath = _d[0], setOriginalFilePath = _d[1];
     var _e = React.useState('https://cdn.syncfusion.com/content/pdf/modified-document.pdf'), modifiedFilePath = _e[0], setModifiedFilePath = _e[1];
+    var compareOriginalPath = 'https://cdn.syncfusion.com/content/pdf/original-document.pdf';
+    var compareModifiedPath = 'https://cdn.syncfusion.com/content/pdf/modified-document.pdf';
     var comparisonOptions = {
         beforeColor: '#FF0000',
         afterColor: '#00FF00',
@@ -66,35 +90,13 @@ function SemanticTextComparison() {
     };
     React.useEffect(function () {
         (0, sample_base_1.updateSampleSection)();
-        initializeComparer();
-        if (originalUploaderRef.current && originalDropAreaRef.current) {
-            originalUploaderRef.current.dropArea = originalDropAreaRef.current;
-        }
-        if (modifiedUploaderRef.current && modifiedDropAreaRef.current) {
-            modifiedUploaderRef.current.dropArea = modifiedDropAreaRef.current;
-        }
-        return function () {
-            var _a, _b;
-            if (pdfComparerRef.current) {
-                try {
-                    (_b = (_a = pdfComparerRef.current).destroy) === null || _b === void 0 ? void 0 : _b.call(_a);
-                }
-                catch (error) {
-                    console.warn('Error destroying PdfComparer:', error);
-                }
-            }
-        };
     }, []);
-    var handleFileChange = function (args, isOriginal) {
-        var _a, _b, _c;
-        var file = (_b = (_a = args.filesData) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.rawFile;
-        if (!file) {
-            return;
-        }
+    var handleFileChange = React.useCallback(function (file, isOriginal) {
+        var _a;
         // Validate that the file is a PDF
         if (!file.name.toLowerCase().endsWith('.pdf')) {
             alert('Please select a valid PDF file.');
-            (_c = (isOriginal ? originalUploaderRef : modifiedUploaderRef).current) === null || _c === void 0 ? void 0 : _c.clearAll();
+            (_a = (isOriginal ? originalUploaderRef : modifiedUploaderRef).current) === null || _a === void 0 ? void 0 : _a.clearAll();
             return;
         }
         // Create a file URL for the uploaded file
@@ -107,11 +109,13 @@ function SemanticTextComparison() {
             setModifiedFile(file);
             setModifiedFilePath(fileUrl);
         }
-    };
-    var openUploader = function (uploaderRef) {
-        var _a;
-        (_a = uploaderRef.current) === null || _a === void 0 ? void 0 : _a.element.click();
-    };
+    }, []);
+    var handleOriginalSelected = React.useCallback(function (file) {
+        handleFileChange(file, true);
+    }, [handleFileChange]);
+    var handleModifiedSelected = React.useCallback(function (file) {
+        handleFileChange(file, false);
+    }, [handleFileChange]);
     var handleCompare = function () { return __awaiter(_this, void 0, void 0, function () {
         var _a, _b;
         return __generator(this, function (_c) {
@@ -149,32 +153,6 @@ function SemanticTextComparison() {
     var closeUploaders = function () {
         setShowUploaders(false);
     };
-    var initializeComparer = function () { return __awaiter(_this, void 0, void 0, function () {
-        var container, error_1;
-        return __generator(this, function (_a) {
-            switch (_a.label) {
-                case 0:
-                    container = document.getElementById('comparer-container');
-                    if (!container) {
-                        console.error('Container element not found');
-                        return [2 /*return*/];
-                    }
-                    _a.label = 1;
-                case 1:
-                    _a.trys.push([1, 3, , 4]);
-                    pdfComparerRef.current = new ej2_react_pdfviewer_1.PdfComparer({ originalDocumentPath: originalFilePath, modifiedDocumentPath: modifiedFilePath, resourceUrl: 'https://cdn.syncfusion.com/ej2/34.2.4/dist/ej2-pdfviewer-lib', comparisonOptions: comparisonOptions, enableDifferencePanel: true, enableSyncScrolling: true });
-                    return [4 /*yield*/, pdfComparerRef.current.appendTo('#comparer-container')];
-                case 2:
-                    _a.sent();
-                    return [3 /*break*/, 4];
-                case 3:
-                    error_1 = _a.sent();
-                    console.error('Error initializing PdfComparer:', error_1);
-                    return [3 /*break*/, 4];
-                case 4: return [2 /*return*/];
-            }
-        });
-    }); };
     return (React.createElement("div", null,
         React.createElement("div", { className: "control-section text-comparison".concat(showUploaders ? ' mobile-uploaders-open' : '') },
             React.createElement(ej2_react_buttons_1.ButtonComponent, { cssClass: "text-comparison-mobile-upload-btn e-css e-btn", iconCss: "e-icons e-upload e-icons e-upload-1", onClick: function () { return setShowUploaders(true); } }, "Upload files"),
@@ -183,26 +161,20 @@ function SemanticTextComparison() {
                     React.createElement(ej2_react_buttons_1.ButtonComponent, { cssClass: "text-comparison-mobile-close-btn", iconCss: "e-icons e-close", "aria-label": "Close file uploaders", onClick: closeUploaders }),
                     React.createElement("span", null, "Upload files")),
                 React.createElement("div", { className: "text-comparison-uploader", ref: originalDropAreaRef },
-                    React.createElement("div", { className: "text-comparison-uploader-top-row" },
-                        React.createElement("button", { className: "text-comparison-file-button e-css e-btn", type: "button", onClick: function () { return openUploader(originalUploaderRef); } }, "Choose file"),
-                        React.createElement("span", { className: "text-comparison-uploader-title" }, "Original Document")),
+                    React.createElement(PdfUploaderControl, { id: "original-pdf-uploader", title: "Original Document", uploaderRef: originalUploaderRef, dropAreaRef: originalDropAreaRef, onFileSelected: handleOriginalSelected }),
                     React.createElement("div", { className: "text-comparison-uploader-file-row" },
                         React.createElement("span", { className: "text-comparison-uploader-filename" }, originalFile ? "".concat(originalFile.name, " (").concat(Math.round(originalFile.size / 1024), " KB)") : 'Supported document: PDF'),
-                        React.createElement(ej2_react_inputs_1.UploaderComponent, { id: "original-pdf-uploader", ref: originalUploaderRef, cssClass: "text-comparison-file-input", multiple: false, allowedExtensions: ".pdf", selected: function (args) { return handleFileChange(args, true); } }),
                         originalFile && (React.createElement("button", { className: "text-comparison-remove-btn", type: "button", onClick: function () { return removeFile(true); }, "aria-label": "Remove original PDF", title: "Remove file" },
                             React.createElement("span", { className: "e-icons e-trash" }))))),
                 React.createElement("div", { className: "text-comparison-uploader", ref: modifiedDropAreaRef },
-                    React.createElement("div", { className: "text-comparison-uploader-top-row" },
-                        React.createElement("button", { className: "text-comparison-file-button e-css e-btn", type: "button", onClick: function () { return openUploader(modifiedUploaderRef); } }, "Choose file"),
-                        React.createElement("span", { className: "text-comparison-uploader-title" }, "Modified Document")),
+                    React.createElement(PdfUploaderControl, { id: "modified-pdf-uploader", title: "Modified Document", uploaderRef: modifiedUploaderRef, dropAreaRef: modifiedDropAreaRef, onFileSelected: handleModifiedSelected }),
                     React.createElement("div", { className: "text-comparison-uploader-file-row" },
                         React.createElement("span", { className: "text-comparison-uploader-filename" }, modifiedFile ? "".concat(modifiedFile.name, " (").concat(Math.round(modifiedFile.size / 1024), " KB)") : 'Supported document: PDF'),
-                        React.createElement(ej2_react_inputs_1.UploaderComponent, { id: "modified-pdf-uploader", ref: modifiedUploaderRef, cssClass: "text-comparison-file-input", multiple: false, allowedExtensions: ".pdf", selected: function (args) { return handleFileChange(args, false); } }),
                         modifiedFile && (React.createElement("button", { className: "text-comparison-remove-btn", type: "button", onClick: function () { return removeFile(false); }, "aria-label": "Remove modified PDF", title: "Remove file" },
                             React.createElement("span", { className: "e-icons e-trash" }))))),
                 React.createElement("div", { className: 'text-comparison-compare-btn-container' },
                     React.createElement(ej2_react_buttons_1.ButtonComponent, { cssClass: "text-comparison-compare-btn e-primary", onClick: handleCompare, disabled: !originalFile || !modifiedFile }, "Compare"))),
-            React.createElement("div", { id: "comparer-container", style: { height: '640px' } }),
+            originalFilePath && modifiedFilePath && (React.createElement(ej2_react_pdfviewer_1.PdfComparerComponent, { ref: pdfComparerRef, id: "comparer-container", height: "640px", originalDocumentPath: compareOriginalPath, modifiedDocumentPath: compareModifiedPath, resourceUrl: "https://cdn.syncfusion.com/ej2/34.2.4/dist/ej2-pdfviewer-lib", comparisonOptions: comparisonOptions, enableDifferencePanel: true, enableSyncScrolling: true })),
             React.createElement("div", { id: "action-description" },
                 React.createElement("p", null,
                     "This sample showcases the ",

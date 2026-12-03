@@ -1,6 +1,8 @@
 import * as React from 'react';
 import { SampleBase } from '../common/sample-base';
 import { updateAISampleSection } from '../common/sample-base';
+/* custom code start*/
+/* custom code end*/
 import { ToastComponent } from '@syncfusion/ej2-react-notifications';
 export class SmartRedact extends SampleBase {
     componentDidMount() {

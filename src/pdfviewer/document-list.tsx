@@ -35,6 +35,7 @@ export class DocumentList extends SampleBase<{}, { hideDialog: boolean, document
     this.dialogInstance.header=row.FileName;
     this.dialogOpen();
     var viewerContainer = (document.getElementById('container') as any).ej2_instances[0];
+    viewerContainer.isThumbnailViewOpen = false;
     if (mode == 'View') {
       viewerContainer.textFieldSettings = {
         isReadOnly: true,

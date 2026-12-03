@@ -96,7 +96,7 @@ var ESigningPdfForms = /** @class */ (function (_super) {
                 var formField = _b[_i];
                 (_a = _this.viewer) === null || _a === void 0 ? void 0 : _a.formDesignerModule.updateFormField(formField, { backgroundColor: _this.finishedBackground });
             }
-            var url = "http://localhost:62527/api/pdfviewer/FlattenDownload";
+            var url = "https://document.syncfusion.com/web-services/pdf-viewer/api/pdfviewer/FlattenDownload";
             _this.viewer.saveAsBlob().then(function (blob) {
                 return _this.convertBlobToBase64(blob);
             }).then(function (base64String) {

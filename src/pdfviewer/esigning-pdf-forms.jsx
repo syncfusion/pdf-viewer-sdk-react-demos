@@ -71,7 +71,7 @@ export class ESigningPdfForms extends SampleBase {
         for (const formField of this.viewer.formFieldCollections) {
             this.viewer?.formDesignerModule.updateFormField(formField, { backgroundColor: this.finishedBackground });
         }
-        const url = "http://localhost:62527/api/pdfviewer/FlattenDownload";
+        const url = "https://document.syncfusion.com/web-services/pdf-viewer/api/pdfviewer/FlattenDownload";
         this.viewer.saveAsBlob().then((blob) => {
             return this.convertBlobToBase64(blob);
         }).then((base64String) => {

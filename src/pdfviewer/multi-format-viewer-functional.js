@@ -117,7 +117,7 @@ function MultiFormatViewer() {
                 'data': reader.result,
                 'type': type
             });
-            var url = "http://localhost:62527/api/pdfviewer/LoadFile";
+            var url = "https://document.syncfusion.com/web-services/pdf-viewer/api/pdfviewer/LoadFile";
             var xhr = new XMLHttpRequest();
             xhr.open('Post', url, true);
             xhr.setRequestHeader('Content-type', 'application/json; charset=UTF-8');

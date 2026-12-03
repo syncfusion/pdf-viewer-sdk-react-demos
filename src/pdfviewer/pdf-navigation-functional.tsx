@@ -175,7 +175,7 @@ function PdfNavigation() {
             bookmarkScrollPositionRef.current = bookmarkContainer.scrollTop;
         }
         const selected = args.data as unknown as BookmarkItem;
-        viewerInstance.bookmark?.goToBookmark(selected.pageIndex, 0);
+        viewerInstance.bookmark?.goToBookmark(selected.pageIndex, selected.y);
         // Restore the scroll position after navigation
         setTimeout(() => {
             const bookmarkContainer =
@@ -798,11 +798,11 @@ function PdfNavigation() {
             {/* Description Sections */}
             <div id="action-description">
                 <p>
-                    This sample demonstrates the programmatic PDF navigation features of
+                    This sample demonstrates the PDF navigation features of
                     the PDF Viewer. Bookmarks are extracted from the PDF and displayed in
-                    a custom side panel to enable direct navigation. The sample also
-                    showcases programmatic text search with automatic page navigation,
-                    programmatic zoom in/out, and enabling text interactions.
+                    a custom side panel to enable direct navigation. A custom toolbar is
+                    provided to perform text search with automatic page navigation,
+                    zoom in/out operations, and enabling text interactions.
                 </p>
             </div>
 
