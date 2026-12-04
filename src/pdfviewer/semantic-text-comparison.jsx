@@ -1,15 +1,44 @@
+/**
+ * Default Semantic Text Comparison sample
+ */
 import * as React from 'react';
-import { PdfComparer } from '@syncfusion/ej2-react-pdfviewer';
+import { PdfComparerComponent } from '@syncfusion/ej2-react-pdfviewer';
 import { ButtonComponent } from '@syncfusion/ej2-react-buttons';
 import { UploaderComponent } from '@syncfusion/ej2-react-inputs';
 import { SampleBase } from '../common/sample-base';
 import './pdf.component.css';
+const PdfUploaderControl = React.memo(function PdfUploaderControl({ id, title, uploaderRef, dropAreaRef, onFileSelected }) {
+    React.useEffect(() => {
+        const uploader = uploaderRef.current;
+        const dropArea = dropAreaRef.current;
+        if (uploader && dropArea) {
+            uploader.dropArea = dropArea;
+        }
+    }, [uploaderRef, dropAreaRef]);
+    const handleSelected = (args) => {
+        const selectedFile = args.filesData?.[0]?.rawFile;
+        if (selectedFile) {
+            onFileSelected(selectedFile);
+        }
+    };
+    return (<>
+            <div className="text-comparison-uploader-top-row">
+                <button className="text-comparison-file-button e-css e-btn" type="button" onClick={() => uploaderRef.current?.element.click()}>
+                    Choose file
+                </button>
+                <span className="text-comparison-uploader-title">{title}</span>
+            </div>
+            <UploaderComponent id={id} ref={uploaderRef} cssClass="text-comparison-file-input" multiple={false} allowedExtensions=".pdf" selected={handleSelected}/>
+        </>);
+});
 export class SemanticTextComparison extends SampleBase {
-    pdfComparer = null;
+    pdfComparerRef = React.createRef();
     originalUploaderRef = React.createRef();
     modifiedUploaderRef = React.createRef();
     originalDropAreaRef = React.createRef();
     modifiedDropAreaRef = React.createRef();
+    compareOriginalPath = 'https://cdn.syncfusion.com/content/pdf/original-document.pdf';
+    compareModifiedPath = 'https://cdn.syncfusion.com/content/pdf/modified-document.pdf';
     comparisonOptions = {
         beforeColor: '#FF0000',
         afterColor: '#00FF00',
@@ -27,11 +56,7 @@ export class SemanticTextComparison extends SampleBase {
             showUploaders: false
         };
     }
-    handleFileChange = (args, isOriginal) => {
-        const file = args.filesData?.[0]?.rawFile;
-        if (!file) {
-            return;
-        }
+    handleFileChange = (file, isOriginal) => {
         // Validate that the file is a PDF
         if (!file.name.toLowerCase().endsWith('.pdf')) {
             alert('Please select a valid PDF file.');
@@ -53,8 +78,11 @@ export class SemanticTextComparison extends SampleBase {
             });
         }
     };
-    openUploader = (uploaderRef) => {
-        uploaderRef.current?.element.querySelector('input[type="file"]')?.click();
+    handleOriginalSelected = (file) => {
+        this.handleFileChange(file, true);
+    };
+    handleModifiedSelected = (file) => {
+        this.handleFileChange(file, false);
     };
     handleCompare = async () => {
         const { originalFile, modifiedFile, originalFilePath, modifiedFilePath } = this.state;
@@ -65,8 +93,8 @@ export class SemanticTextComparison extends SampleBase {
         try {
             this.setState({ showUploaders: false });
             // Call compare() method on the existing PdfComparer instance
-            if (this.pdfComparer) {
-                this.pdfComparer.compare?.(originalFilePath, modifiedFilePath);
+            if (this.pdfComparerRef.current) {
+                this.pdfComparerRef.current.compare?.(originalFilePath, modifiedFilePath);
             }
         }
         catch (error) {
@@ -93,23 +121,6 @@ export class SemanticTextComparison extends SampleBase {
     closeUploaders = () => {
         this.setState({ showUploaders: false });
     };
-    async initializeComparer() {
-        const container = document.getElementById('comparer-container');
-        if (!container) {
-            console.error('Container element not found');
-            return;
-        }
-        const { originalFilePath, modifiedFilePath } = this.state;
-        try {
-            this.pdfComparer = new PdfComparer({ originalDocumentPath: originalFilePath, modifiedDocumentPath: modifiedFilePath, resourceUrl: 'https://cdn.syncfusion.com/ej2/34.2.4/dist/ej2-pdfviewer-lib', comparisonOptions: this.comparisonOptions, enableDifferencePanel: true, enableSyncScrolling: true });
-            if (this.pdfComparer) {
-                await this.pdfComparer.appendTo('#comparer-container');
-            }
-        }
-        catch (error) {
-            console.error('Error initializing PdfComparer:', error);
-        }
-    }
     render() {
         const { originalFile, modifiedFile, showUploaders } = this.state;
         return (<div>
@@ -125,42 +136,28 @@ export class SemanticTextComparison extends SampleBase {
                         </div>
                         {/* Original PDF Uploader */}
                         <div className="text-comparison-uploader" ref={this.originalDropAreaRef}>
-                            <div className="text-comparison-uploader-top-row">
-                                <button className="text-comparison-file-button e-css e-btn" type="button" onClick={() => this.openUploader(this.originalUploaderRef)}>
-                                    Choose file
-                                </button>
-                                <span className="text-comparison-uploader-title">Original Document</span>
-                            </div>
+                            <PdfUploaderControl id="original-pdf-uploader" title="Original Document" uploaderRef={this.originalUploaderRef} dropAreaRef={this.originalDropAreaRef} onFileSelected={this.handleOriginalSelected}/>
                             <div className="text-comparison-uploader-file-row">
                                 <span className="text-comparison-uploader-filename">
                                     {originalFile ? `${originalFile.name} (${Math.round(originalFile.size / 1024)} KB)` : 'Supported document: PDF'}
                                 </span>
-                                <UploaderComponent id="original-pdf-uploader" ref={this.originalUploaderRef} cssClass="text-comparison-file-input" multiple={false} allowedExtensions=".pdf" selected={(args) => this.handleFileChange(args, true)}/>
                                 {originalFile && (<button className="text-comparison-remove-btn" type="button" onClick={() => this.removeFile(true)} aria-label="Remove original PDF" title="Remove file">
                                         <span className="e-icons e-trash"/>
                                     </button>)}
                             </div>
                         </div>
-
                         {/* Modified PDF Uploader */}
                         <div className="text-comparison-uploader" ref={this.modifiedDropAreaRef}>
-                            <div className="text-comparison-uploader-top-row">
-                                <button className="text-comparison-file-button  e-css e-btn" type="button" onClick={() => this.openUploader(this.modifiedUploaderRef)}>
-                                    Choose file
-                                </button>
-                                <span className="text-comparison-uploader-title">Modified Document</span>
-                            </div>
+                            <PdfUploaderControl id="modified-pdf-uploader" title="Modified Document" uploaderRef={this.modifiedUploaderRef} dropAreaRef={this.modifiedDropAreaRef} onFileSelected={this.handleModifiedSelected}/>
                             <div className="text-comparison-uploader-file-row">
                                 <span className="text-comparison-uploader-filename">
                                     {modifiedFile ? `${modifiedFile.name} (${Math.round(modifiedFile.size / 1024)} KB)` : 'Supported document: PDF'}
                                 </span>
-                                <UploaderComponent id="modified-pdf-uploader" ref={this.modifiedUploaderRef} cssClass="text-comparison-file-input" multiple={false} allowedExtensions=".pdf" selected={(args) => this.handleFileChange(args, false)}/>
                                 {modifiedFile && (<button className="text-comparison-remove-btn" type="button" onClick={() => this.removeFile(false)} aria-label="Remove modified PDF" title="Remove file">
                                         <span className="e-icons e-trash"/>
                                     </button>)}
                             </div>
                         </div>
-
                         {/* Compare Button */}
                         <div className='text-comparison-compare-btn-container'>
                             <ButtonComponent cssClass="text-comparison-compare-btn e-primary" onClick={this.handleCompare} disabled={!originalFile || !modifiedFile}>
@@ -168,9 +165,8 @@ export class SemanticTextComparison extends SampleBase {
                             </ButtonComponent>
                         </div>
                     </div>
-
                     <div id="container">
-                        <div id="comparer-container" style={{ height: '640px' }}></div>
+                        <PdfComparerComponent ref={this.pdfComparerRef} id="comparer-container" height="640px" originalDocumentPath={this.compareOriginalPath} modifiedDocumentPath={this.compareModifiedPath} resourceUrl="https://cdn.syncfusion.com/ej2/34.2.4/dist/ej2-pdfviewer-lib" comparisonOptions={this.comparisonOptions} enableDifferencePanel={true} enableSyncScrolling={true}/>
                     </div>
                     <div id="action-description">
                         <p>This sample showcases the <strong>Semantic Text Comparison</strong> feature of the PDF Viewer component, enabling users to compare two PDF documents and identify textual differences. The PdfComparer provides an intuitive interface with synchronized viewers and a differences panel for efficient document comparison.</p>
@@ -196,24 +192,5 @@ export class SemanticTextComparison extends SampleBase {
                     </div>
                 </div>
             </div>);
-    }
-    componentDidMount() {
-        if (this.originalUploaderRef.current && this.originalDropAreaRef.current) {
-            this.originalUploaderRef.current.dropArea = this.originalDropAreaRef.current;
-        }
-        if (this.modifiedUploaderRef.current && this.modifiedDropAreaRef.current) {
-            this.modifiedUploaderRef.current.dropArea = this.modifiedDropAreaRef.current;
-        }
-        this.initializeComparer();
-    }
-    componentWillUnmount() {
-        if (this.pdfComparer) {
-            try {
-                this.pdfComparer.destroy?.();
-            }
-            catch (error) {
-                console.warn('Error destroying PdfComparer:', error);
-            }
-        }
     }
 }

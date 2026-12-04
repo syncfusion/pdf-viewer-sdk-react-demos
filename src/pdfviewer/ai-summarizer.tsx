@@ -259,7 +259,7 @@ function Summarizer() {
                             id="e-pv-defaultAIAssistView"
                             promptPlaceholder="Type your prompt for assistance..."
                             promptSuggestionsHeader="Suggested Prompts"
-                            responseIconCss="e-icons e-assistview-icon"
+                            assistantIcon="e-icons e-assistview-icon"
                             views={assistViews}
                             toolbarSettings={assistViewToolbarSettings}
                             width="100%"

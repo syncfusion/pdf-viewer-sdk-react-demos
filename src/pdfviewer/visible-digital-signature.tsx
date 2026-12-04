@@ -102,8 +102,8 @@ class VisibleDigitalSignature extends SampleBase<{}, StateType> {
     msgError: string = "The document has been digitally signed, but it has been modified since it was signed and at least one signature is invalid";
     msgSuccess: string = "The document has been digitally signed and all the signatures are valid";
     pdfviewerApiPath: Object = {
-        saveUrl: 'http://localhost:62527/api/FileUploader/Save',
-        removeUrl: 'http://localhost:62527/api/FileUploader/Remove'
+        saveUrl: 'https://document.syncfusion.com/web-services/pdf-viewer/api/FileUploader/Save',
+        removeUrl: 'https://document.syncfusion.com/web-services/pdf-viewer/api/FileUploader/Remove'
     };
     tabHeaders = [
         { key: 0, text: 'Create new' },
@@ -177,7 +177,7 @@ class VisibleDigitalSignature extends SampleBase<{}, StateType> {
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(postData)
                     }
-                    const apiUrl = 'http://localhost:62527/api/pdfviewer/ValidateSignature';
+                    const apiUrl = 'https://document.syncfusion.com/web-services/pdf-viewer/api/pdfviewer/ValidateSignature';
                     fetch(apiUrl, options)
                         .then(response => response.json())
                         .then(body => {
@@ -333,7 +333,7 @@ class VisibleDigitalSignature extends SampleBase<{}, StateType> {
                     const request = new XMLHttpRequest();
                     const jsonObject = this.getRequestBody(pdfData as string);
                     const requestData = JSON.stringify(jsonObject);
-                    request.open('POST', 'http://localhost:62527/api/pdfviewer/AddVisibleSignature', true);
+                    request.open('POST', 'https://document.syncfusion.com/web-services/pdf-viewer/api/pdfviewer/AddVisibleSignature', true);
                     request.setRequestHeader('Content-type', 'application/json charset=UTF-8');
                     request.onload = () => {
                         if (request.status === 200) {

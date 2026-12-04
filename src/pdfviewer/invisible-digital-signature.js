@@ -43,7 +43,7 @@ var InvisibleDigitalSignature = /** @class */ (function (_super) {
                     document.getElementById('fileUpload').click();
                     break;
                 case 'pdfviewer_sign':
-                    var url = "http://localhost:62527/api/pdfviewer/AddSignature";
+                    var url = "https://document.syncfusion.com/web-services/pdf-viewer/api/pdfviewer/AddSignature";
                     var proxy = _this;
                     _this.viewer.saveAsBlob().then(function (value) {
                         var reader = new FileReader();
@@ -92,7 +92,7 @@ var InvisibleDigitalSignature = /** @class */ (function (_super) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(postData)
             };
-            var apiUrl = 'http://localhost:62527/api/pdfviewer/ValidateSignature';
+            var apiUrl = 'https://document.syncfusion.com/web-services/pdf-viewer/api/pdfviewer/ValidateSignature';
             fetch(apiUrl, options)
                 .then(function (response) { return response.json(); })
                 .then(function (body) {

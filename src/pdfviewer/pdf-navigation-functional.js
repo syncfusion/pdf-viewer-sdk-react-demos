@@ -100,7 +100,7 @@ function PdfNavigation() {
             bookmarkScrollPositionRef.current = bookmarkContainer.scrollTop;
         }
         var selected = args.data;
-        (_b = viewerInstance.bookmark) === null || _b === void 0 ? void 0 : _b.goToBookmark(selected.pageIndex, 0);
+        (_b = viewerInstance.bookmark) === null || _b === void 0 ? void 0 : _b.goToBookmark(selected.pageIndex, selected.y);
         // Restore the scroll position after navigation
         setTimeout(function () {
             var _a;
@@ -449,7 +449,7 @@ function PdfNavigation() {
                         React.createElement("p", { style: { margin: '0 0 8px 0' } }, "No bookmarks found"),
                         React.createElement("p", { style: { margin: '0', color: '#999', fontSize: '12px' } }, "This PDF does not contain any navigable bookmarks."))))))),
         React.createElement("div", { id: "action-description" },
-            React.createElement("p", null, "This sample demonstrates the programmatic PDF navigation features of the PDF Viewer. Bookmarks are extracted from the PDF and displayed in a custom side panel to enable direct navigation. The sample also showcases programmatic text search with automatic page navigation, programmatic zoom in/out, and enabling text interactions.")),
+            React.createElement("p", null, "This sample demonstrates the PDF navigation features of the PDF Viewer. Bookmarks are extracted from the PDF and displayed in a custom side panel to enable direct navigation. A custom toolbar is provided to perform text search with automatic page navigation, zoom in/out operations, and enabling text interactions.")),
         React.createElement("div", { id: "description" },
             React.createElement("p", null, "This sample demonstrates programmatic PDF navigation capabilities of the PDF Viewer component with a custom toolbar implementation. It covers programmatic bookmark retrieval and navigation, page navigation, text search, magnification, and text interaction modes."),
             React.createElement("p", null,

@@ -19,13 +19,13 @@ function FormDesignerComponent() {
         </div>
         <div id="description">
             <p>
-                This sample demonstrates creating and customizing supported form fields in the PDF Viewer form designer mode, including Textbox, Password, Checkbox, Radio Button, Drop Down, List box, Signature, and Initial. Fields can be added programmatically or interactively and behavior can be customized through properties and events.
+                This sample demonstrates creating and customizing supported form fields in the PDF Viewer form designer mode, including Textbox, Password, Checkbox, Radio Button, Drop Down, Date Time, Button, Barcode, List box, Signature, and Initial. Fields can be added programmatically or interactively and behavior can be customized through properties and events.
             </p>
 
             <p><strong>Key Features</strong></p>
             <ul>
                 <li>Create and add form fields programmatically using <code>addFormField</code></li>
-                <li>Support for Textbox, Password, Checkbox, Radio Button, Drop Down, List box, Signature, and Initial form fields</li>
+                <li>Support for Textbox, Password, Checkbox, Radio Button, Drop Down, Date Time, Button, Barcode, List box, Signature, and Initial form fields</li>
                 <li>Interactive form field creation through the Form Designer toolbar</li>
                 <li>Customize form field appearance and properties</li>
                 <li>Form field APIs and events for customization</li>

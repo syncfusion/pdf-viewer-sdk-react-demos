@@ -87,8 +87,8 @@ const VisibleDigitalSignature = () => {
     let msgError = "The document has been digitally signed, but it has been modified since it was signed and at least one signature is invalid";
     let msgSuccess = "The document has been digitally signed and all the signatures are valid";
     let pdfviewerApiPath = {
-        saveUrl: 'http://localhost:62527/api/FileUploader/Save',
-        removeUrl: 'http://localhost:62527/api/FileUploader/Remove'
+        saveUrl: 'https://document.syncfusion.com/web-services/pdf-viewer/api/FileUploader/Save',
+        removeUrl: 'https://document.syncfusion.com/web-services/pdf-viewer/api/FileUploader/Remove'
     };
     useEffect(() => {
         updateSampleSection();
@@ -108,7 +108,7 @@ const VisibleDigitalSignature = () => {
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(postData)
                     };
-                    const apiUrl = 'http://localhost:62527/api/pdfviewer/ValidateSignature';
+                    const apiUrl = 'https://document.syncfusion.com/web-services/pdf-viewer/api/pdfviewer/ValidateSignature';
                     fetch(apiUrl, options)
                         .then(response => response.json())
                         .then(body => {
@@ -385,7 +385,7 @@ const VisibleDigitalSignature = () => {
                 const request = new XMLHttpRequest();
                 const jsonObject = getRequestBody(pdfData);
                 const requestData = JSON.stringify(jsonObject);
-                request.open('POST', 'http://localhost:62527/api/pdfviewer/AddVisibleSignature', true);
+                request.open('POST', 'https://document.syncfusion.com/web-services/pdf-viewer/api/pdfviewer/AddVisibleSignature', true);
                 request.setRequestHeader('Content-type', 'application/json charset=UTF-8');
                 request.onload = () => {
                     if (request.status === 200) {

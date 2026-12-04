@@ -21,6 +21,7 @@ function DocumentList() {
         setDocumentValue(row.Url);
         var viewer = document.getElementById('container').ej2_instances[0];
         dialogInstance.current.header = row.FileName;
+        viewer.isThumbnailViewOpen = false;
         if (mode == 'View') {
             mode = 'View';
             setDialogOpen(true);
