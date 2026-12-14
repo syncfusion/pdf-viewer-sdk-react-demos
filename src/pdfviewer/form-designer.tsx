@@ -21,7 +21,7 @@ export class FormDesignerComponent extends SampleBase<{}, {}> {
                 </PdfViewerComponent>
             </div>
             <div id="action-description">
-                <p>This sample demonstrates the creation of the supported Form fields in the PDF Viewer such as Textbox, Password, Checkbox, Radio Button, Drop Down, List box, Signature, and Initial. We can also customize these fields and can include new fields through the user interaction by switching to the designer mode.</p>
+                <p>This sample demonstrates the creation of the supported Form fields in the PDF Viewer such as Textbox, Password, Checkbox, Radio Button, Drop Down, Date Time, Button, Barcode, List box, Signature, and Initial. We can also customize these fields and can include new fields through the user interaction by switching to the designer mode.</p>
             </div>
 
             <div id="description">

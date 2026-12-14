@@ -90,7 +90,7 @@ function ESigningPdfForms() {
         for (const formField of viewer.current.formFieldCollections) {
             viewer.current?.formDesignerModule.updateFormField(formField, { backgroundColor: finishedBackground.current } as TextFieldSettings);
         }
-        const url = "http://localhost:62527/api/pdfviewer/FlattenDownload";
+        const url = "https://document.syncfusion.com/web-services/pdf-viewer/api/pdfviewer/FlattenDownload";
         viewer.current.saveAsBlob().then((blob) => {
             return convertBlobToBase64(blob);
         }).then((base64String) => {

@@ -109,7 +109,7 @@ var PdfNavigation = /** @class */ (function (_super) {
                 _this.bookmarkScrollPosition = bookmarkContainer.scrollTop;
             }
             var selected = args.data;
-            (_b = _this.viewer.bookmark) === null || _b === void 0 ? void 0 : _b.goToBookmark(selected.pageIndex, 0);
+            (_b = _this.viewer.bookmark) === null || _b === void 0 ? void 0 : _b.goToBookmark(selected.pageIndex, selected.y);
             // Restore the scroll position after navigation
             setTimeout(function () {
                 var _a;

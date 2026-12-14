@@ -115,7 +115,7 @@ export class PdfNavigation extends SampleBase {
             this.bookmarkScrollPosition = bookmarkContainer.scrollTop;
         }
         const selected = args.data;
-        this.viewer.bookmark?.goToBookmark(selected.pageIndex, 0);
+        this.viewer.bookmark?.goToBookmark(selected.pageIndex, selected.y);
         // Restore the scroll position after navigation
         setTimeout(() => {
             const bookmarkContainer = document.querySelector('#bookmark_listview')?.parentElement;

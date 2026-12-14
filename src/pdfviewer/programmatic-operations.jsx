@@ -112,7 +112,10 @@ export class ProgrammaticOperations extends SampleBase {
             "DropdownTool",
             "ListboxTool",
             "DrawSignatureTool",
-            "DeleteTool"
+            'ButtonTool',
+            'BarcodeTool',
+            'DateTimeTool',
+            "DeleteTool",
         ]
     };
     vertexTableNumberFormat = NumberFormat.numberFormatter(undefined, { maximumFractionDigits: 0 }, undefined);
@@ -223,6 +226,7 @@ export class ProgrammaticOperations extends SampleBase {
         { className: 'Arrow', Text: 'Arrow' },
         { className: 'Rectangle', Text: 'Rectangle' },
         { className: 'Circle', Text: 'Circle' },
+        { className: 'Cloud', Text: 'Cloud' },
         { className: 'Polygon', Text: 'Polygon' },
         { className: 'Distance', Text: 'Distance' },
         { className: 'Perimeter', Text: 'Perimeter' },
@@ -234,6 +238,9 @@ export class ProgrammaticOperations extends SampleBase {
         { className: 'Stamp', Text: 'Stamp' },
         { className: 'CustomStamp', Text: 'CustomStamp' },
         { className: 'FreeText', Text: 'FreeText' },
+        { className: 'Link', Text: 'Link' },
+        { className: 'Callout', Text: 'Callout' },
+        { className: 'FreehandHighlight', Text: 'Freehand Highlight' },
     ];
     annotationListFields = { text: 'Text', value: 'className' };
     annotationSelectedEvent = (annotationSelectEventArgs) => {
@@ -718,8 +725,8 @@ export class ProgrammaticOperations extends SampleBase {
     </div>);
     }
     pdfviewerApiPath = {
-        saveUrl: 'http://localhost:62527/api/FileUploader/Save',
-        removeUrl: 'http://localhost:62527/api/FileUploader/Remove'
+        saveUrl: 'https://document.syncfusion.com/web-services/pdf-viewer/api/FileUploader/Save',
+        removeUrl: 'https://document.syncfusion.com/web-services/pdf-viewer/api/FileUploader/Remove'
     };
     dropImageElement = document.getElementsByClassName('control-fluid')[0];
     onFileRemove = (args) => {
@@ -814,6 +821,26 @@ export class ProgrammaticOperations extends SampleBase {
                     });
                     break;
                 }
+            case 'Link':
+                {
+                    this.setState({
+                        showStrokeProps: true,
+                        showFillColor: true,
+                        showXYRow: true,
+                        showHeightWidthRow: true
+                    });
+                    break;
+                }
+            case 'Cloud':
+                {
+                    this.setState({
+                        showXYRow: true,
+                        showHeightWidthRow: true,
+                        showStrokeProps: true,
+                        showFillColor: true
+                    });
+                    break;
+                }
             case 'Polygon':
             case 'Perimeter':
             case 'Area':
@@ -848,6 +875,7 @@ export class ProgrammaticOperations extends SampleBase {
                     break;
                 }
             case 'Ink':
+            case 'FreehandHighlight':
                 {
                     this.setState({
                         showStrokeProps: true,
@@ -867,6 +895,7 @@ export class ProgrammaticOperations extends SampleBase {
                     break;
                 }
             case 'FreeText':
+            case 'Callout':
                 {
                     this.setState({
                         showStrokeProps: true,
@@ -1083,7 +1112,7 @@ export class ProgrammaticOperations extends SampleBase {
                     showUpdateAnnotation: false
                 });
             }
-            if (((property === "x") || (property === "y")) && ((shapeAnnotation === "Polygon") || (shapeAnnotation === "Area") || (shapeAnnotation === "Perimeter") || (shapeAnnotation === "Volume"))) {
+            if (((property === "x") || (property === "y")) && ((shapeAnnotation === "Polygon") || (shapeAnnotation === "Cloud") || (shapeAnnotation === "Area") || (shapeAnnotation === "Perimeter") || (shapeAnnotation === "Volume"))) {
                 this.setState({
                     showUpdateAnnotation: false
                 });
@@ -1184,6 +1213,18 @@ export class ProgrammaticOperations extends SampleBase {
         else if (this.selectedAnnotation.annotationType === 'Circle') {
             this.viewer.annotation.addAnnotation(this.selectedAnnotation.annotationType, currentannotationSettings);
         }
+        else if (this.selectedAnnotation.annotationType === 'Cloud') {
+            if (this.selectedAnnotation.vertexPoints.length === 0) {
+                const sa = this.selectedAnnotation;
+                sa.vertexPoints = this.addUniqueId([{ x: sa.x, y: sa.y }, { x: sa.x + sa.width, y: sa.y }, { x: sa.x + sa.width, y: sa.y + sa.height }, { x: sa.x, y: sa.y + sa.height }, { x: sa.x, y: sa.y }]);
+                currentannotationSettings = this.annotationSettings();
+            }
+            currentannotationSettings.borderStyle = "Cloud";
+            currentannotationSettings.strokeColor = currentannotationSettings.strokeColor || "FFFFFF00";
+            currentannotationSettings.fillColor = currentannotationSettings.fillColor || "transparent";
+            currentannotationSettings.offset = currentannotationSettings.vertexPoints[0];
+            this.viewer.annotation.addAnnotation("Polygon", currentannotationSettings);
+        }
         else if (this.selectedAnnotation.annotationType === 'Polygon') {
             if (this.selectedAnnotation.vertexPoints.length === 0) {
                 this.selectedAnnotation.vertexPoints = this.addUniqueId([{ x: 100, y: 39 }, { x: 142, y: 10 }, { x: 189, y: 38 }, { x: 178, y: 81 }, { x: 111, y: 81 }, { x: 100, y: 39 }]);
@@ -1225,9 +1266,39 @@ export class ProgrammaticOperations extends SampleBase {
             currentannotationSettings.offset = currentannotationSettings.vertexPoints[0];
             this.viewer.annotation.addAnnotation(this.selectedAnnotation.annotationType, currentannotationSettings);
         }
-        else if (this.selectedAnnotation.annotationType === 'FreeText') {
-            this.selectedAnnotation.strokeColor = "#FFFFFF00";
-            this.viewer.annotation.addAnnotation(this.selectedAnnotation.annotationType, currentannotationSettings);
+        else if (this.selectedAnnotation.annotationType === 'FreeText' || this.selectedAnnotation.annotationType === 'Callout') {
+            const sa = this.selectedAnnotation;
+            sa.strokeColor = "#FFFFFF00";
+            if (sa.annotationType === 'Callout') {
+                this.viewer.annotation.addAnnotation("Callout", {
+                    offset: { x: 40, y: 20 },
+                    pageNumber: sa.pageNumber,
+                    width: 150,
+                    height: 26.5,
+                    defaultText: sa.defaultText || "Callout",
+                    fontFamily: sa.fontFamily,
+                    fontSize: sa.fontSize,
+                    borderColor: "#000000",
+                    borderWidth: 1,
+                    lineEndingStyle: "Open",
+                    calloutLines: [{ x: 40, y: 20 }, { x: 100, y: 100 }, { x: 220, y: 140 }]
+                });
+            }
+            else {
+                this.viewer.annotation.addAnnotation(sa.annotationType, currentannotationSettings);
+            }
+        }
+        else if (this.selectedAnnotation.annotationType === 'Link') {
+            this.viewer.annotation.addAnnotation("Link", {
+                pageNumber: this.selectedAnnotation.pageNumber - 1,
+                offset: { x: this.selectedAnnotation.x, y: this.selectedAnnotation.y },
+                width: 200,
+                height: 100,
+                destinationPageIndex: 1,
+                destinationLocation: { x: 100, y: 100 },
+                zoomValue: 2,
+                strokeColor: '#ff0000'
+            });
         }
         else if (this.selectedAnnotation.annotationType === 'Stamp') {
             currentannotationSettings.customStamps = null;
@@ -1259,7 +1330,7 @@ export class ProgrammaticOperations extends SampleBase {
                 }
             }
         }
-        else if (this.selectedAnnotation.annotationType === 'Ink') {
+        else if (this.selectedAnnotation.annotationType === 'Ink' || this.selectedAnnotation.annotationType === 'FreehandHighlight') {
             if (this.selectedAnnotation.inkAnnotationType === "Syncfusion") {
                 this.selectedAnnotation.path = '[{\"command\":\"M\",\"x\":244.83334350585938,\"y\":982.0000305175781},{\"command\":\"L\",\"x\":244.83334350585938,\"y\":982.0000305175781},{\"command\":\"L\",\"x\":250.83334350585938,\"y\":953.3333435058594},{\"command\":\"L\",\"x\":252.83334350585938,\"y\":946.0000305175781},{\"command\":\"L\",\"x\":254.16668701171875,\"y\":940.6667175292969},{\"command\":\"L\",\"x\":256.8333435058594,\"y\":931.3333435058594},{\"command\":\"L\",\"x\":257.5,\"y\":929.3333435058594},{\"command\":\"L\",\"x\":258.8333435058594,\"y\":926.6667175292969},{\"command\":\"L\",\"x\":259.5,\"y\":924.0000305175781},{\"command\":\"L\",\"x\":259.5,\"y\":922.6667175292969},{\"command\":\"L\",\"x\":258.8333435058594,\"y\":922.0000305175781},{\"command\":\"L\",\"x\":258.16668701171875,\"y\":922.0000305175781},{\"command\":\"L\",\"x\":256.8333435058594,\"y\":922.0000305175781},{\"command\":\"L\",\"x\":256.16668701171875,\"y\":922.6667175292969},{\"command\":\"L\",\"x\":254.83334350585938,\"y\":923.3333435058594},{\"command\":\"L\",\"x\":254.16668701171875,\"y\":923.3333435058594},{\"command\":\"L\",\"x\":253.5,\"y\":923.3333435058594},{\"command\":\"L\",\"x\":252.83334350585938,\"y\":925.3333435058594},{\"command\":\"L\",\"x\":252.83334350585938,\"y\":927.3333435058594},{\"command\":\"L\",\"x\":252.83334350585938,\"y\":936.0000305175781},{\"command\":\"L\",\"x\":253.5,\"y\":940.6667175292969},{\"command\":\"L\",\"x\":254.83334350585938,\"y\":944.6667175292969},{\"command\":\"L\",\"x\":260.16668701171875,\"y\":952.0000305175781},{\"command\":\"L\",\"x\":264.16668701171875,\"y\":954.0000305175781},{\"command\":\"L\",\"x\":274.16668701171875,\"y\":958.6667175292969},{\"command\":\"L\",\"x\":278.16668701171875,\"y\":960.0000305175781},{\"command\":\"L\",\"x\":281.5,\"y\":961.3333435058594},{\"command\":\"L\",\"x\":285.5,\"y\":964.6667175292969},{\"command\":\"L\",\"x\":286.8333740234375,\"y\":967.3333435058594},{\"command\":\"L\",\"x\":286.8333740234375,\"y\":970.0000305175781},{\"command\":\"L\",\"x\":282.8333740234375,\"y\":978.6667175292969},{\"command\":\"L\",\"x\":278.16668701171875,\"y\":983.3333435058594},{\"command\":\"L\",\"x\":266.16668701171875,\"y\":991.3333435058594},{\"command\":\"L\",\"x\":259.5,\"y\":993.3333435058594},{\"command\":\"L\",\"x\":252.16668701171875,\"y\":994.0000305175781},{\"command\":\"L\",\"x\":240.83334350585938,\"y\":991.3333435058594},{\"command\":\"L\",\"x\":236.16668701171875,\"y\":988.6667175292969},{\"command\":\"L\",\"x\":230.16668701171875,\"y\":982.6667175292969},{\"command\":\"L\",\"x\":228.83334350585938,\"y\":980.6667175292969},{\"command\":\"L\",\"x\":228.16668701171875,\"y\":978.6667175292969},{\"command\":\"L\",\"x\":228.83334350585938,\"y\":974.6667175292969},{\"command\":\"L\",\"x\":230.16668701171875,\"y\":973.3333435058594},{\"command\":\"L\",\"x\":236.16668701171875,\"y\":971.3333435058594},{\"command\":\"L\",\"x\":240.83334350585938,\"y\":971.3333435058594},{\"command\":\"L\",\"x\":246.16668701171875,\"y\":972.0000305175781},{\"command\":\"L\",\"x\":257.5,\"y\":974.6667175292969},{\"command\":\"L\",\"x\":262.8333435058594,\"y\":976.0000305175781},{\"command\":\"L\",\"x\":269.5,\"y\":977.3333435058594},{\"command\":\"L\",\"x\":276.16668701171875,\"y\":978.6667175292969},{\"command\":\"L\",\"x\":279.5,\"y\":978.0000305175781},{\"command\":\"L\",\"x\":285.5,\"y\":976.6667175292969},{\"command\":\"L\",\"x\":288.16668701171875,\"y\":974.6667175292969},{\"command\":\"L\",\"x\":292.8333740234375,\"y\":969.3333435058594},{\"command\":\"L\",\"x\":293.5,\"y\":966.6667175292969},{\"command\":\"L\",\"x\":294.16668701171875,\"y\":964.0000305175781},{\"command\":\"L\",\"x\":293.5,\"y\":960.0000305175781},{\"command\":\"L\",\"x\":293.5,\"y\":958.0000305175781},{\"command\":\"L\",\"x\":292.8333740234375,\"y\":956.6667175292969},{\"command\":\"L\",\"x\":291.5,\"y\":954.6667175292969},{\"command\":\"L\",\"x\":291.5,\"y\":954.0000305175781},{\"command\":\"L\",\"x\":291.5,\"y\":953.3333435058594},{\"command\":\"L\",\"x\":291.5,\"y\":954.0000305175781},{\"command\":\"L\",\"x\":292.16668701171875,\"y\":954.6667175292969},{\"command\":\"L\",\"x\":292.8333740234375,\"y\":956.0000305175781},{\"command\":\"L\",\"x\":294.16668701171875,\"y\":961.3333435058594},{\"command\":\"L\",\"x\":295.5,\"y\":964.6667175292969},{\"command\":\"L\",\"x\":297.5,\"y\":969.3333435058594},{\"command\":\"L\",\"x\":298.8333740234375,\"y\":970.6667175292969},{\"command\":\"L\",\"x\":301.5,\"y\":970.0000305175781},{\"command\":\"L\",\"x\":304.16668701171875,\"y\":968.6667175292969},{\"command\":\"L\",\"x\":305.5,\"y\":966.0000305175781},{\"command\":\"L\",\"x\":308.8333740234375,\"y\":960.0000305175781},{\"command\":\"L\",\"x\":310.16668701171875,\"y\":957.3333435058594},{\"command\":\"L\",\"x\":310.8333740234375,\"y\":956.0000305175781},{\"command\":\"L\",\"x\":310.8333740234375,\"y\":954.6667175292969},{\"command\":\"L\",\"x\":310.8333740234375,\"y\":954.0000305175781},{\"command\":\"L\",\"x\":311.5,\"y\":956.0000305175781},{\"command\":\"L\",\"x\":312.8333740234375,\"y\":959.3333435058594},{\"command\":\"L\",\"x\":316.16668701171875,\"y\":968.0000305175781},{\"command\":\"L\",\"x\":317.5,\"y\":972.6667175292969},{\"command\":\"L\",\"x\":318.16668701171875,\"y\":977.3333435058594},{\"command\":\"L\",\"x\":319.5,\"y\":983.3333435058594},{\"command\":\"L\",\"x\":319.5,\"y\":986.0000305175781},{\"command\":\"L\",\"x\":319.5,\"y\":988.0000305175781},{\"command\":\"L\",\"x\":318.8333740234375,\"y\":988.0000305175781},{\"command\":\"L\",\"x\":318.16668701171875,\"y\":988.6667175292969},{\"command\":\"L\",\"x\":316.16668701171875,\"y\":987.3333435058594},{\"command\":\"L\",\"x\":314.8333740234375,\"y\":985.3333435058594},{\"command\":\"L\",\"x\":314.16668701171875,\"y\":980.6667175292969},{\"command\":\"L\",\"x\":314.8333740234375,\"y\":974.6667175292969},{\"command\":\"L\",\"x\":316.16668701171875,\"y\":969.3333435058594},{\"command\":\"L\",\"x\":319.5,\"y\":960.6667175292969},{\"command\":\"L\",\"x\":320.16668701171875,\"y\":957.3333435058594},{\"command\":\"L\",\"x\":321.5,\"y\":955.3333435058594},{\"command\":\"L\",\"x\":322.16668701171875,\"y\":953.3333435058594},{\"command\":\"L\",\"x\":322.8333740234375,\"y\":952.6667175292969},{\"command\":\"L\",\"x\":324.16668701171875,\"y\":952.6667175292969},{\"command\":\"L\",\"x\":324.8333740234375,\"y\":953.3333435058594},{\"command\":\"L\",\"x\":326.8333740234375,\"y\":956.0000305175781},{\"command\":\"L\",\"x\":328.16668701171875,\"y\":958.0000305175781},{\"command\":\"L\",\"x\":328.8333740234375,\"y\":960.0000305175781},{\"command\":\"L\",\"x\":329.5,\"y\":962.0000305175781},{\"command\":\"L\",\"x\":330.16668701171875,\"y\":962.0000305175781},{\"command\":\"L\",\"x\":330.16668701171875,\"y\":962.6667175292969},{\"command\":\"L\",\"x\":330.16668701171875,\"y\":962.0000305175781},{\"command\":\"L\",\"x\":330.8333740234375,\"y\":960.0000305175781},{\"command\":\"L\",\"x\":331.5,\"y\":956.0000305175781},{\"command\":\"L\",\"x\":332.8333740234375,\"y\":952.0000305175781},{\"command\":\"L\",\"x\":333.5,\"y\":950.0000305175781},{\"command\":\"L\",\"x\":334.8333740234375,\"y\":948.6667175292969},{\"command\":\"L\",\"x\":335.5,\"y\":948.6667175292969},{\"command\":\"L\",\"x\":336.16668701171875,\"y\":948.6667175292969},{\"command\":\"L\",\"x\":337.5,\"y\":950.6667175292969},{\"command\":\"L\",\"x\":338.8333740234375,\"y\":952.0000305175781},{\"command\":\"L\",\"x\":340.8333740234375,\"y\":954.0000305175781},{\"command\":\"L\",\"x\":341.5,\"y\":954.0000305175781},{\"command\":\"L\",\"x\":342.8333740234375,\"y\":954.6667175292969},{\"command\":\"L\",\"x\":344.8333740234375,\"y\":954.0000305175781},{\"command\":\"L\",\"x\":346.8333740234375,\"y\":952.6667175292969},{\"command\":\"L\",\"x\":349.5,\"y\":949.3333435058594},{\"command\":\"L\",\"x\":350.8333740234375,\"y\":948.0000305175781},{\"command\":\"L\",\"x\":351.5,\"y\":946.6667175292969},{\"command\":\"L\",\"x\":352.8333740234375,\"y\":944.0000305175781},{\"command\":\"L\",\"x\":352.8333740234375,\"y\":943.3333435058594},{\"command\":\"L\",\"x\":354.16668701171875,\"y\":942.0000305175781},{\"command\":\"L\",\"x\":354.8333740234375,\"y\":942.0000305175781},{\"command\":\"L\",\"x\":354.8333740234375,\"y\":942.6667175292969},{\"command\":\"L\",\"x\":354.16668701171875,\"y\":943.3333435058594},{\"command\":\"L\",\"x\":354.16668701171875,\"y\":946.6667175292969},{\"command\":\"L\",\"x\":354.16668701171875,\"y\":950.0000305175781},{\"command\":\"L\",\"x\":355.5,\"y\":956.0000305175781},{\"command\":\"L\",\"x\":356.16668701171875,\"y\":957.3333435058594},{\"command\":\"L\",\"x\":358.16668701171875,\"y\":959.3333435058594},{\"command\":\"L\",\"x\":360.16668701171875,\"y\":958.0000305175781},{\"command\":\"L\",\"x\":364.16668701171875,\"y\":956.0000305175781},{\"command\":\"L\",\"x\":370.8333740234375,\"y\":948.6667175292969},{\"command\":\"L\",\"x\":373.5,\"y\":943.3333435058594},{\"command\":\"L\",\"x\":375.5,\"y\":937.3333435058594},{\"command\":\"L\",\"x\":376.16668701171875,\"y\":933.3333435058594},{\"command\":\"L\",\"x\":376.8333740234375,\"y\":931.3333435058594},{\"command\":\"L\",\"x\":376.8333740234375,\"y\":930.0000305175781},{\"command\":\"L\",\"x\":376.8333740234375,\"y\":929.3333435058594},{\"command\":\"L\",\"x\":376.16668701171875,\"y\":930.0000305175781},{\"command\":\"L\",\"x\":375.5,\"y\":932.0000305175781},{\"command\":\"L\",\"x\":375.5,\"y\":937.3333435058594},{\"command\":\"L\",\"x\":374.8333740234375,\"y\":953.3333435058594},{\"command\":\"L\",\"x\":374.8333740234375,\"y\":960.6667175292969},{\"command\":\"L\",\"x\":375.5,\"y\":966.0000305175781},{\"command\":\"L\",\"x\":377.5,\"y\":974.6667175292969},{\"command\":\"L\",\"x\":378.16668701171875,\"y\":977.3333435058594},{\"command\":\"L\",\"x\":380.8333740234375,\"y\":981.3333435058594},{\"command\":\"L\",\"x\":382.16668701171875,\"y\":982.6667175292969},{\"command\":\"L\",\"x\":383.5,\"y\":982.6667175292969},{\"command\":\"L\",\"x\":387.5,\"y\":982.6667175292969},{\"command\":\"L\",\"x\":389.5,\"y\":980.6667175292969},{\"command\":\"L\",\"x\":392.16668701171875,\"y\":976.6667175292969},{\"command\":\"L\",\"x\":392.8333740234375,\"y\":973.3333435058594},{\"command\":\"L\",\"x\":392.16668701171875,\"y\":970.0000305175781},{\"command\":\"L\",\"x\":388.8333740234375,\"y\":965.3333435058594},{\"command\":\"L\",\"x\":385.5,\"y\":964.0000305175781},{\"command\":\"L\",\"x\":382.8333740234375,\"y\":964.0000305175781},{\"command\":\"L\",\"x\":377.5,\"y\":964.0000305175781},{\"command\":\"L\",\"x\":375.5,\"y\":964.6667175292969},{\"command\":\"L\",\"x\":373.5,\"y\":965.3333435058594},{\"command\":\"L\",\"x\":374.8333740234375,\"y\":963.3333435058594},{\"command\":\"L\",\"x\":376.8333740234375,\"y\":961.3333435058594},{\"command\":\"L\",\"x\":382.16668701171875,\"y\":956.0000305175781},{\"command\":\"L\",\"x\":384.16668701171875,\"y\":953.3333435058594},{\"command\":\"L\",\"x\":387.5,\"y\":950.6667175292969},{\"command\":\"L\",\"x\":388.16668701171875,\"y\":952.0000305175781},{\"command\":\"L\",\"x\":388.16668701171875,\"y\":952.6667175292969},{\"command\":\"L\",\"x\":388.8333740234375,\"y\":954.0000305175781},{\"command\":\"L\",\"x\":388.8333740234375,\"y\":954.6667175292969},{\"command\":\"L\",\"x\":389.5,\"y\":959.3333435058594},{\"command\":\"L\",\"x\":389.5,\"y\":960.6667175292969},{\"command\":\"L\",\"x\":390.16668701171875,\"y\":961.3333435058594},{\"command\":\"L\",\"x\":390.8333740234375,\"y\":960.6667175292969},{\"command\":\"L\",\"x\":393.5,\"y\":958.0000305175781},{\"command\":\"L\",\"x\":396.8333740234375,\"y\":954.0000305175781},{\"command\":\"L\",\"x\":398.16668701171875,\"y\":952.0000305175781},{\"command\":\"L\",\"x\":400.16668701171875,\"y\":949.3333435058594},{\"command\":\"L\",\"x\":400.16668701171875,\"y\":948.6667175292969},{\"command\":\"L\",\"x\":400.8333740234375,\"y\":948.0000305175781},{\"command\":\"L\",\"x\":400.8333740234375,\"y\":947.3333435058594},{\"command\":\"L\",\"x\":401.5,\"y\":948.0000305175781},{\"command\":\"L\",\"x\":402.16668701171875,\"y\":949.3333435058594},{\"command\":\"L\",\"x\":403.5,\"y\":950.6667175292969},{\"command\":\"L\",\"x\":404.8333740234375,\"y\":953.3333435058594},{\"command\":\"L\",\"x\":406.16668701171875,\"y\":954.0000305175781},{\"command\":\"L\",\"x\":407.5,\"y\":954.0000305175781},{\"command\":\"L\",\"x\":410.16668701171875,\"y\":952.0000305175781},{\"command\":\"L\",\"x\":412.16668701171875,\"y\":949.3333435058594},{\"command\":\"L\",\"x\":414.16668701171875,\"y\":944.6667175292969},{\"command\":\"L\",\"x\":414.16668701171875,\"y\":942.0000305175781},{\"command\":\"L\",\"x\":414.16668701171875,\"y\":940.6667175292969},{\"command\":\"L\",\"x\":414.16668701171875,\"y\":938.6667175292969},{\"command\":\"L\",\"x\":414.16668701171875,\"y\":938.0000305175781},{\"command\":\"L\",\"x\":415.5,\"y\":939.3333435058594},{\"command\":\"L\",\"x\":418.8333740234375,\"y\":942.6667175292969},{\"command\":\"L\",\"x\":420.16668701171875,\"y\":945.3333435058594},{\"command\":\"L\",\"x\":421.5,\"y\":946.6667175292969},{\"command\":\"L\",\"x\":422.8333740234375,\"y\":950.0000305175781},{\"command\":\"L\",\"x\":423.5,\"y\":950.6667175292969},{\"command\":\"L\",\"x\":423.5,\"y\":953.3333435058594},{\"command\":\"L\",\"x\":422.8333740234375,\"y\":954.0000305175781},{\"command\":\"L\",\"x\":421.5,\"y\":955.3333435058594},{\"command\":\"L\",\"x\":421.5,\"y\":956.0000305175781},{\"command\":\"L\",\"x\":422.16668701171875,\"y\":954.6667175292969},{\"command\":\"L\",\"x\":422.8333740234375,\"y\":954.0000305175781},{\"command\":\"L\",\"x\":424.8333740234375,\"y\":950.6667175292969},{\"command\":\"L\",\"x\":425.5,\"y\":948.6667175292969},{\"command\":\"L\",\"x\":428.16668701171875,\"y\":945.3333435058594},{\"command\":\"L\",\"x\":428.8333740234375,\"y\":943.3333435058594},{\"command\":\"L\",\"x\":428.8333740234375,\"y\":942.6667175292969},{\"command\":\"L\",\"x\":428.8333740234375,\"y\":943.3333435058594},{\"command\":\"L\",\"x\":428.8333740234375,\"y\":945.3333435058594},{\"command\":\"L\",\"x\":428.8333740234375,\"y\":948.0000305175781},{\"command\":\"L\",\"x\":428.8333740234375,\"y\":950.0000305175781},{\"command\":\"L\",\"x\":429.5,\"y\":953.3333435058594},{\"command\":\"L\",\"x\":430.16668701171875,\"y\":953.3333435058594},{\"command\":\"L\",\"x\":432.8333740234375,\"y\":952.6667175292969},{\"command\":\"L\",\"x\":434.8333740234375,\"y\":950.6667175292969},{\"command\":\"L\",\"x\":437.5,\"y\":948.6667175292969},{\"command\":\"L\",\"x\":440.16668701171875,\"y\":944.6667175292969},{\"command\":\"L\",\"x\":441.5,\"y\":942.6667175292969},{\"command\":\"L\",\"x\":442.16668701171875,\"y\":942.0000305175781},{\"command\":\"L\",\"x\":442.8333740234375,\"y\":941.3333435058594},{\"command\":\"L\",\"x\":442.8333740234375,\"y\":942.0000305175781},{\"command\":\"L\",\"x\":442.8333740234375,\"y\":943.3333435058594},{\"command\":\"L\",\"x\":442.8333740234375,\"y\":944.6667175292969},{\"command\":\"L\",\"x\":442.8333740234375,\"y\":946.0000305175781},{\"command\":\"L\",\"x\":443.5,\"y\":949.3333435058594},{\"command\":\"L\",\"x\":444.16668701171875,\"y\":950.6667175292969},{\"command\":\"L\",\"x\":445.5,\"y\":950.6667175292969},{\"command\":\"L\",\"x\":447.5,\"y\":950.6667175292969},{\"command\":\"L\",\"x\":450.16668701171875,\"y\":948.6667175292969},{\"command\":\"L\",\"x\":452.16668701171875,\"y\":945.3333435058594},{\"command\":\"L\",\"x\":453.5,\"y\":942.6667175292969},{\"command\":\"L\",\"x\":452.8333740234375,\"y\":938.6667175292969},{\"command\":\"L\",\"x\":452.16668701171875,\"y\":937.3333435058594},{\"command\":\"L\",\"x\":450.8333740234375,\"y\":936.6667175292969},{\"command\":\"L\",\"x\":448.8333740234375,\"y\":936.0000305175781},{\"command\":\"L\",\"x\":447.5,\"y\":936.6667175292969},{\"command\":\"L\",\"x\":446.16668701171875,\"y\":937.3333435058594},{\"command\":\"L\",\"x\":445.5,\"y\":938.6667175292969},{\"command\":\"L\",\"x\":445.5,\"y\":939.3333435058594},{\"command\":\"L\",\"x\":446.16668701171875,\"y\":939.3333435058594},{\"command\":\"L\",\"x\":446.8333740234375,\"y\":939.3333435058594},{\"command\":\"L\",\"x\":452.16668701171875,\"y\":937.3333435058594},{\"command\":\"L\",\"x\":454.8333740234375,\"y\":936.6667175292969},{\"command\":\"L\",\"x\":456.8333740234375,\"y\":936.0000305175781},{\"command\":\"L\",\"x\":459.5,\"y\":936.6667175292969},{\"command\":\"L\",\"x\":460.8333740234375,\"y\":937.3333435058594},{\"command\":\"L\",\"x\":461.5,\"y\":938.6667175292969},{\"command\":\"L\",\"x\":462.16668701171875,\"y\":942.0000305175781},{\"command\":\"L\",\"x\":462.16668701171875,\"y\":942.6667175292969},{\"command\":\"L\",\"x\":462.16668701171875,\"y\":944.0000305175781},{\"command\":\"L\",\"x\":462.16668701171875,\"y\":943.3333435058594},{\"command\":\"L\",\"x\":462.16668701171875,\"y\":942.6667175292969},{\"command\":\"L\",\"x\":462.16668701171875,\"y\":941.3333435058594},{\"command\":\"L\",\"x\":462.8333740234375,\"y\":938.6667175292969},{\"command\":\"L\",\"x\":464.16668701171875,\"y\":935.3333435058594},{\"command\":\"L\",\"x\":465.5,\"y\":933.3333435058594},{\"command\":\"L\",\"x\":466.16668701171875,\"y\":932.6667175292969},{\"command\":\"L\",\"x\":467.5,\"y\":933.3333435058594},{\"command\":\"L\",\"x\":469.5,\"y\":935.3333435058594},{\"command\":\"L\",\"x\":470.16668701171875,\"y\":938.6667175292969},{\"command\":\"L\",\"x\":472.8333740234375,\"y\":943.3333435058594},{\"command\":\"L\",\"x\":472.8333740234375,\"y\":944.6667175292969},{\"command\":\"L\",\"x\":474.16668701171875,\"y\":944.6667175292969},{\"command\":\"L\",\"x\":475.5,\"y\":944.0000305175781},{\"command\":\"L\",\"x\":478.16668701171875,\"y\":941.3333435058594},{\"command\":\"L\",\"x\":481.5,\"y\":937.3333435058594},{\"command\":\"L\",\"x\":484.8333740234375,\"y\":934.0000305175781},{\"command\":\"L\",\"x\":488.8333740234375,\"y\":929.3333435058594},{\"command\":\"L\",\"x\":489.5,\"y\":928.0000305175781}]';
             }
@@ -1270,7 +1341,15 @@ export class ProgrammaticOperations extends SampleBase {
                 this.selectedAnnotation.path = '[{"command":"M","x":432,"y":272},{"command":"L","x":432,"y":272},{"command":"L","x":433,"y":271},{"command":"L","x":433,"y":270},{"command":"L","x":433,"y":269},{"command":"L","x":434,"y":269},{"command":"L","x":434,"y":268},{"command":"L","x":434,"y":267},{"command":"L","x":434,"y":267},{"command":"L","x":434,"y":266},{"command":"L","x":435,"y":266},{"command":"L","x":435,"y":265},{"command":"L","x":435,"y":264},{"command":"L","x":436,"y":264},{"command":"L","x":436,"y":264},{"command":"L","x":436,"y":263},{"command":"L","x":437,"y":263},{"command":"L","x":437,"y":262},{"command":"L","x":437,"y":261},{"command":"L","x":438,"y":260},{"command":"L","x":438,"y":259},{"command":"L","x":438,"y":258},{"command":"L","x":439,"y":258},{"command":"L","x":439,"y":257},{"command":"L","x":440,"y":256},{"command":"L","x":441,"y":256},{"command":"L","x":441,"y":255},{"command":"L","x":441,"y":254},{"command":"L","x":442,"y":254},{"command":"L","x":442,"y":253},{"command":"L","x":442,"y":252},{"command":"L","x":442,"y":251},{"command":"L","x":442,"y":250},{"command":"L","x":443,"y":249},{"command":"L","x":444,"y":248},{"command":"L","x":444,"y":248},{"command":"L","x":445,"y":247},{"command":"L","x":445,"y":246},{"command":"L","x":445,"y":245},{"command":"L","x":446,"y":244},{"command":"L","x":447,"y":243},{"command":"L","x":447,"y":242},{"command":"L","x":448,"y":241},{"command":"L","x":448,"y":240},{"command":"L","x":449,"y":240},{"command":"L","x":449,"y":239},{"command":"L","x":449,"y":238},{"command":"L","x":449,"y":237},{"command":"L","x":450,"y":237},{"command":"L","x":450,"y":236},{"command":"L","x":450,"y":236},{"command":"L","x":450,"y":235},{"command":"L","x":451,"y":234},{"command":"L","x":451,"y":233},{"command":"L","x":451,"y":232},{"command":"L","x":452,"y":232},{"command":"L","x":452,"y":232},{"command":"L","x":453,"y":231},{"command":"L","x":453,"y":230},{"command":"L","x":453,"y":229},{"command":"L","x":453,"y":228},{"command":"L","x":454,"y":228},{"command":"L","x":454,"y":227},{"command":"L","x":455,"y":227},{"command":"L","x":455,"y":226},{"command":"L","x":456,"y":225},{"command":"L","x":456,"y":224},{"command":"L","x":457,"y":223},{"command":"L","x":458,"y":222},{"command":"L","x":458,"y":221},{"command":"L","x":458,"y":220},{"command":"L","x":458,"y":219},{"command":"L","x":459,"y":218},{"command":"L","x":459,"y":217},{"command":"L","x":460,"y":217},{"command":"L","x":460,"y":216},{"command":"L","x":460,"y":216},{"command":"L","x":461,"y":216},{"command":"L","x":462,"y":215},{"command":"L","x":462,"y":214},{"command":"L","x":462,"y":213},{"command":"L","x":462,"y":212},{"command":"L","x":463,"y":212},{"command":"L","x":464,"y":211},{"command":"L","x":464,"y":210},{"command":"L","x":465,"y":210},{"command":"L","x":465,"y":209},{"command":"L","x":465,"y":208},{"command":"L","x":466,"y":207},{"command":"L","x":466,"y":207},{"command":"L","x":467,"y":206},{"command":"L","x":467,"y":205},{"command":"L","x":467,"y":204},{"command":"L","x":468,"y":203},{"command":"L","x":468,"y":202},{"command":"L","x":469,"y":202},{"command":"L","x":469,"y":201},{"command":"L","x":469,"y":200},{"command":"L","x":470,"y":200},{"command":"L","x":471,"y":200},{"command":"L","x":472,"y":199},{"command":"L","x":472,"y":198},{"command":"L","x":472,"y":197},{"command":"L","x":473,"y":196},{"command":"L","x":474,"y":195},{"command":"L","x":474,"y":194},{"command":"L","x":474,"y":194},{"command":"L","x":474,"y":193},{"command":"L","x":475,"y":193},{"command":"L","x":475,"y":192},{"command":"L","x":476,"y":192},{"command":"L","x":476,"y":192},{"command":"L","x":477,"y":191},{"command":"L","x":477,"y":190},{"command":"L","x":477,"y":189},{"command":"L","x":478,"y":189},{"command":"L","x":478,"y":188},{"command":"L","x":479,"y":187},{"command":"L","x":479,"y":186},{"command":"L","x":480,"y":185},{"command":"L","x":481,"y":185},{"command":"L","x":481,"y":184},{"command":"L","x":481,"y":184},{"command":"L","x":481,"y":183},{"command":"L","x":482,"y":183},{"command":"L","x":482,"y":182},{"command":"L","x":482,"y":182},{"command":"L","x":482,"y":181},{"command":"L","x":482,"y":180},{"command":"L","x":483,"y":180},{"command":"L","x":484,"y":179},{"command":"L","x":484,"y":178},{"command":"L","x":485,"y":177},{"command":"L","x":485,"y":176},{"command":"L","x":486,"y":176},{"command":"L","x":486,"y":176},{"command":"L","x":485,"y":176},{"command":"M","x":538,"y":272},{"command":"L","x":538,"y":272},{"command":"L","x":538,"y":271},{"command":"L","x":537,"y":271},{"command":"L","x":537,"y":270},{"command":"L","x":536,"y":270},{"command":"L","x":536,"y":269},{"command":"L","x":535,"y":269},{"command":"L","x":535,"y":268},{"command":"L","x":534,"y":267},{"command":"L","x":533,"y":267},{"command":"L","x":533,"y":266},{"command":"L","x":533,"y":265},{"command":"L","x":532,"y":264},{"command":"L","x":531,"y":264},{"command":"L","x":531,"y":264},{"command":"L","x":531,"y":263},{"command":"L","x":530,"y":263},{"command":"L","x":530,"y":262},{"command":"L","x":530,"y":261},{"command":"L","x":529,"y":260},{"command":"L","x":529,"y":259},{"command":"L","x":529,"y":258},{"command":"L","x":528,"y":258},{"command":"L","x":528,"y":257},{"command":"L","x":527,"y":257},{"command":"L","x":527,"y":256},{"command":"L","x":527,"y":256},{"command":"L","x":527,"y":255},{"command":"L","x":526,"y":254},{"command":"L","x":525,"y":253},{"command":"L","x":525,"y":252},{"command":"L","x":524,"y":251},{"command":"L","x":524,"y":250},{"command":"L","x":524,"y":249},{"command":"L","x":523,"y":249},{"command":"L","x":523,"y":248},{"command":"L","x":523,"y":248},{"command":"L","x":522,"y":247},{"command":"L","x":522,"y":246},{"command":"L","x":522,"y":245},{"command":"L","x":522,"y":244},{"command":"L","x":521,"y":244},{"command":"L","x":521,"y":243},{"command":"L","x":521,"y":242},{"command":"L","x":520,"y":242},{"command":"L","x":520,"y":241},{"command":"L","x":520,"y":240},{"command":"L","x":519,"y":240},{"command":"L","x":519,"y":239},{"command":"L","x":518,"y":239},{"command":"L","x":518,"y":238},{"command":"L","x":518,"y":237},{"command":"L","x":517,"y":236},{"command":"L","x":516,"y":236},{"command":"L","x":516,"y":235},{"command":"L","x":516,"y":234},{"command":"L","x":516,"y":233},{"command":"L","x":515,"y":233},{"command":"L","x":515,"y":232},{"command":"L","x":514,"y":232},{"command":"L","x":514,"y":231},{"command":"L","x":514,"y":231},{"command":"L","x":514,"y":230},{"command":"L","x":514,"y":229},{"command":"L","x":514,"y":228},{"command":"L","x":513,"y":227},{"command":"L","x":512,"y":227},{"command":"L","x":512,"y":226},{"command":"L","x":512,"y":225},{"command":"L","x":512,"y":224},{"command":"L","x":511,"y":224},{"command":"L","x":511,"y":223},{"command":"L","x":510,"y":223},{"command":"L","x":510,"y":222},{"command":"L","x":509,"y":221},{"command":"L","x":509,"y":220},{"command":"L","x":509,"y":219},{"command":"L","x":508,"y":218},{"command":"L","x":508,"y":217},{"command":"L","x":507,"y":216},{"command":"L","x":507,"y":216},{"command":"L","x":506,"y":215},{"command":"L","x":506,"y":214},{"command":"L","x":506,"y":214},{"command":"L","x":506,"y":213},{"command":"L","x":506,"y":212},{"command":"L","x":505,"y":212},{"command":"L","x":505,"y":211},{"command":"L","x":505,"y":210},{"command":"L","x":504,"y":209},{"command":"L","x":503,"y":209},{"command":"L","x":503,"y":208},{"command":"L","x":503,"y":208},{"command":"L","x":502,"y":207},{"command":"L","x":502,"y":206},{"command":"L","x":501,"y":205},{"command":"L","x":500,"y":205},{"command":"L","x":500,"y":204},{"command":"L","x":500,"y":203},{"command":"L","x":499,"y":203},{"command":"L","x":499,"y":202},{"command":"L","x":498,"y":201},{"command":"L","x":498,"y":200},{"command":"L","x":498,"y":200},{"command":"L","x":498,"y":199},{"command":"L","x":498,"y":199},{"command":"L","x":498,"y":198},{"command":"L","x":497,"y":198},{"command":"L","x":497,"y":197},{"command":"L","x":497,"y":196},{"command":"L","x":496,"y":195},{"command":"L","x":496,"y":194},{"command":"L","x":496,"y":193},{"command":"L","x":495,"y":193},{"command":"L","x":495,"y":192},{"command":"L","x":495,"y":192},{"command":"L","x":495,"y":191},{"command":"L","x":494,"y":191},{"command":"L","x":494,"y":190},{"command":"L","x":493,"y":189},{"command":"L","x":493,"y":188},{"command":"L","x":492,"y":187},{"command":"L","x":492,"y":186},{"command":"L","x":491,"y":185},{"command":"L","x":491,"y":184},{"command":"L","x":491,"y":184},{"command":"L","x":490,"y":184},{"command":"L","x":490,"y":183},{"command":"L","x":489,"y":182},{"command":"L","x":488,"y":182},{"command":"L","x":488,"y":181},{"command":"L","x":488,"y":180},{"command":"L","x":487,"y":180},{"command":"L","x":487,"y":179},{"command":"L","x":486,"y":179},{"command":"L","x":486,"y":178},{"command":"L","x":486,"y":177},{"command":"L","x":486,"y":176},{"command":"M","x":432,"y":272},{"command":"L","x":432,"y":272},{"command":"L","x":433,"y":272},{"command":"L","x":434,"y":272},{"command":"L","x":434,"y":271},{"command":"L","x":434,"y":270},{"command":"L","x":435,"y":270},{"command":"L","x":436,"y":269},{"command":"L","x":437,"y":269},{"command":"L","x":438,"y":268},{"command":"L","x":439,"y":268},{"command":"L","x":439,"y":267},{"command":"L","x":440,"y":267},{"command":"L","x":441,"y":267},{"command":"L","x":442,"y":266},{"command":"L","x":442,"y":266},{"command":"L","x":443,"y":266},{"command":"L","x":443,"y":265},{"command":"L","x":444,"y":265},{"command":"L","x":445,"y":265},{"command":"L","x":446,"y":264},{"command":"L","x":447,"y":264},{"command":"L","x":448,"y":264},{"command":"L","x":448,"y":264},{"command":"L","x":449,"y":264},{"command":"L","x":450,"y":264},{"command":"L","x":450,"y":263},{"command":"L","x":450,"y":263},{"command":"L","x":451,"y":263},{"command":"L","x":451,"y":262},{"command":"L","x":452,"y":262},{"command":"L","x":453,"y":261},{"command":"L","x":454,"y":261},{"command":"L","x":455,"y":261},{"command":"L","x":456,"y":261},{"command":"L","x":456,"y":260},{"command":"L","x":457,"y":259},{"command":"L","x":458,"y":259},{"command":"L","x":458,"y":259},{"command":"L","x":458,"y":258},{"command":"L","x":459,"y":258},{"command":"L","x":460,"y":258},{"command":"L","x":461,"y":257},{"command":"L","x":462,"y":257},{"command":"L","x":463,"y":256},{"command":"L","x":464,"y":256},{"command":"L","x":466,"y":256},{"command":"L","x":466,"y":255},{"command":"L","x":466,"y":255},{"command":"L","x":467,"y":255},{"command":"L","x":467,"y":254},{"command":"L","x":468,"y":254},{"command":"L","x":469,"y":254},{"command":"L","x":470,"y":254},{"command":"L","x":470,"y":253},{"command":"L","x":470,"y":252},{"command":"L","x":471,"y":252},{"command":"L","x":472,"y":252},{"command":"L","x":473,"y":251},{"command":"L","x":474,"y":250},{"command":"L","x":474,"y":250},{"command":"L","x":474,"y":249},{"command":"L","x":475,"y":249},{"command":"L","x":476,"y":249},{"command":"L","x":476,"y":248},{"command":"L","x":477,"y":248},{"command":"L","x":478,"y":248},{"command":"L","x":479,"y":248},{"command":"L","x":480,"y":247},{"command":"L","x":481,"y":247},{"command":"L","x":481,"y":246},{"command":"L","x":482,"y":246},{"command":"L","x":482,"y":245},{"command":"L","x":482,"y":245},{"command":"L","x":483,"y":245},{"command":"L","x":484,"y":244},{"command":"L","x":485,"y":244},{"command":"L","x":485,"y":243},{"command":"L","x":486,"y":243},{"command":"L","x":487,"y":243},{"command":"L","x":487,"y":242},{"command":"L","x":488,"y":242},{"command":"L","x":488,"y":241},{"command":"L","x":489,"y":241},{"command":"L","x":489,"y":240},{"command":"L","x":490,"y":240},{"command":"L","x":490,"y":240},{"command":"L","x":490,"y":240},{"command":"L","x":491,"y":239},{"command":"L","x":492,"y":239},{"command":"L","x":493,"y":238},{"command":"L","x":494,"y":238},{"command":"L","x":495,"y":237},{"command":"L","x":496,"y":236},{"command":"L","x":497,"y":236},{"command":"L","x":497,"y":235},{"command":"L","x":498,"y":235},{"command":"L","x":498,"y":234},{"command":"L","x":498,"y":234},{"command":"L","x":499,"y":234},{"command":"L","x":500,"y":233},{"command":"L","x":500,"y":232},{"command":"L","x":501,"y":232},{"command":"L","x":502,"y":232},{"command":"L","x":503,"y":232},{"command":"L","x":503,"y":231},{"command":"L","x":504,"y":231},{"command":"L","x":505,"y":230},{"command":"L","x":506,"y":230},{"command":"L","x":506,"y":229},{"command":"L","x":507,"y":229},{"command":"L","x":507,"y":228},{"command":"L","x":508,"y":227},{"command":"L","x":509,"y":227},{"command":"L","x":510,"y":227},{"command":"L","x":511,"y":226},{"command":"L","x":512,"y":225},{"command":"L","x":513,"y":225},{"command":"L","x":514,"y":225},{"command":"L","x":514,"y":225},{"command":"L","x":514,"y":224},{"command":"L","x":515,"y":224},{"command":"L","x":516,"y":224},{"command":"L","x":517,"y":224},{"command":"L","x":518,"y":223},{"command":"L","x":519,"y":222},{"command":"L","x":520,"y":222},{"command":"L","x":521,"y":221},{"command":"L","x":522,"y":221},{"command":"L","x":522,"y":221},{"command":"L","x":522,"y":220},{"command":"L","x":523,"y":220},{"command":"L","x":523,"y":219},{"command":"L","x":524,"y":219},{"command":"L","x":525,"y":218},{"command":"L","x":526,"y":218},{"command":"L","x":527,"y":218},{"command":"L","x":527,"y":217},{"command":"L","x":528,"y":217},{"command":"L","x":529,"y":216},{"command":"L","x":530,"y":216},{"command":"L","x":530,"y":216},{"command":"L","x":530,"y":216},{"command":"M","x":538,"y":273},{"command":"L","x":538,"y":273},{"command":"L","x":537,"y":273},{"command":"L","x":536,"y":272},{"command":"L","x":535,"y":272},{"command":"L","x":534,"y":272},{"command":"L","x":534,"y":272},{"command":"L","x":533,"y":272},{"command":"L","x":532,"y":272},{"command":"L","x":531,"y":272},{"command":"L","x":530,"y":271},{"command":"L","x":530,"y":271},{"command":"L","x":529,"y":271},{"command":"L","x":529,"y":270},{"command":"L","x":528,"y":270},{"command":"L","x":527,"y":270},{"command":"L","x":526,"y":270},{"command":"L","x":525,"y":269},{"command":"L","x":524,"y":269},{"command":"L","x":523,"y":268},{"command":"L","x":522,"y":268},{"command":"L","x":522,"y":267},{"command":"L","x":522,"y":267},{"command":"L","x":521,"y":267},{"command":"L","x":520,"y":267},{"command":"L","x":519,"y":266},{"command":"L","x":518,"y":265},{"command":"L","x":517,"y":265},{"command":"L","x":516,"y":265},{"command":"L","x":515,"y":265},{"command":"L","x":514,"y":264},{"command":"L","x":514,"y":264},{"command":"L","x":514,"y":264},{"command":"L","x":513,"y":264},{"command":"L","x":512,"y":264},{"command":"L","x":511,"y":264},{"command":"L","x":511,"y":263},{"command":"L","x":510,"y":263},{"command":"L","x":509,"y":263},{"command":"L","x":508,"y":262},{"command":"L","x":507,"y":262},{"command":"L","x":506,"y":261},{"command":"L","x":506,"y":261},{"command":"L","x":505,"y":260},{"command":"L","x":504,"y":260},{"command":"L","x":503,"y":259},{"command":"L","x":502,"y":258},{"command":"L","x":501,"y":258},{"command":"L","x":500,"y":258},{"command":"L","x":499,"y":258},{"command":"L","x":499,"y":257},{"command":"L","x":498,"y":257},{"command":"L","x":498,"y":256},{"command":"L","x":497,"y":256},{"command":"L","x":496,"y":256},{"command":"L","x":495,"y":256},{"command":"L","x":495,"y":255},{"command":"L","x":494,"y":255},{"command":"L","x":493,"y":255},{"command":"L","x":493,"y":254},{"command":"L","x":492,"y":254},{"command":"L","x":491,"y":254},{"command":"L","x":490,"y":253},{"command":"L","x":490,"y":252},{"command":"L","x":489,"y":252},{"command":"L","x":488,"y":251},{"command":"L","x":487,"y":251},{"command":"L","x":486,"y":251},{"command":"L","x":485,"y":250},{"command":"L","x":483,"y":250},{"command":"L","x":483,"y":249},{"command":"L","x":482,"y":249},{"command":"L","x":482,"y":248},{"command":"L","x":481,"y":248},{"command":"L","x":480,"y":248},{"command":"L","x":480,"y":248},{"command":"L","x":479,"y":248},{"command":"L","x":479,"y":247},{"command":"L","x":478,"y":247},{"command":"L","x":477,"y":247},{"command":"L","x":476,"y":247},{"command":"L","x":476,"y":246},{"command":"L","x":475,"y":246},{"command":"L","x":474,"y":246},{"command":"L","x":474,"y":245},{"command":"L","x":474,"y":245},{"command":"L","x":473,"y":244},{"command":"L","x":472,"y":244},{"command":"L","x":472,"y":243},{"command":"L","x":471,"y":242},{"command":"L","x":469,"y":242},{"command":"L","x":468,"y":241},{"command":"L","x":467,"y":240},{"command":"L","x":466,"y":240},{"command":"L","x":466,"y":240},{"command":"L","x":465,"y":240},{"command":"L","x":464,"y":239},{"command":"L","x":463,"y":239},{"command":"L","x":462,"y":238},{"command":"L","x":461,"y":238},{"command":"L","x":460,"y":238},{"command":"L","x":460,"y":237},{"command":"L","x":459,"y":236},{"command":"L","x":458,"y":236},{"command":"L","x":458,"y":235},{"command":"L","x":458,"y":235},{"command":"L","x":457,"y":235},{"command":"L","x":457,"y":234},{"command":"L","x":456,"y":233},{"command":"L","x":455,"y":233},{"command":"L","x":454,"y":233},{"command":"L","x":453,"y":232},{"command":"L","x":452,"y":232},{"command":"L","x":452,"y":232},{"command":"L","x":451,"y":232},{"command":"L","x":450,"y":232},{"command":"L","x":450,"y":231},{"command":"L","x":449,"y":231},{"command":"L","x":449,"y":230},{"command":"L","x":448,"y":230},{"command":"L","x":447,"y":230},{"command":"L","x":447,"y":229},{"command":"L","x":446,"y":229},{"command":"L","x":445,"y":229},{"command":"L","x":444,"y":228},{"command":"L","x":443,"y":228},{"command":"L","x":443,"y":227},{"command":"L","x":442,"y":227},{"command":"L","x":442,"y":227},{"command":"L","x":441,"y":227},{"command":"L","x":441,"y":226},{"command":"L","x":440,"y":226},{"command":"L","x":439,"y":225},{"command":"L","x":439,"y":224},{"command":"L","x":438,"y":224},{"command":"L","x":437,"y":224},{"command":"L","x":436,"y":224},{"command":"L","x":436,"y":224},{"command":"L","x":435,"y":223},{"command":"L","x":434,"y":223},{"command":"L","x":434,"y":222},{"command":"L","x":434,"y":222},{"command":"L","x":433,"y":222},{"command":"L","x":433,"y":221},{"command":"L","x":432,"y":220},{"command":"L","x":431,"y":220},{"command":"L","x":431,"y":219},{"command":"L","x":430,"y":218},{"command":"L","x":429,"y":218},{"command":"L","x":429,"y":217},{"command":"M","x":430,"y":217},{"command":"L","x":430,"y":217},{"command":"L","x":431,"y":217},{"command":"L","x":432,"y":217},{"command":"L","x":433,"y":217},{"command":"L","x":434,"y":217},{"command":"L","x":434,"y":217},{"command":"L","x":435,"y":217},{"command":"L","x":436,"y":217},{"command":"L","x":437,"y":217},{"command":"L","x":438,"y":217},{"command":"L","x":439,"y":217},{"command":"L","x":440,"y":217},{"command":"L","x":441,"y":217},{"command":"L","x":442,"y":217},{"command":"L","x":442,"y":217},{"command":"L","x":443,"y":217},{"command":"L","x":444,"y":217},{"command":"L","x":445,"y":217},{"command":"L","x":446,"y":217},{"command":"L","x":447,"y":217},{"command":"L","x":448,"y":217},{"command":"L","x":449,"y":217},{"command":"L","x":450,"y":217},{"command":"L","x":450,"y":217},{"command":"L","x":451,"y":217},{"command":"L","x":452,"y":217},{"command":"L","x":453,"y":217},{"command":"L","x":454,"y":217},{"command":"L","x":455,"y":217},{"command":"L","x":455,"y":216},{"command":"L","x":456,"y":216},{"command":"L","x":457,"y":216},{"command":"L","x":458,"y":216},{"command":"L","x":458,"y":216},{"command":"L","x":459,"y":216},{"command":"L","x":460,"y":216},{"command":"L","x":461,"y":216},{"command":"L","x":462,"y":216},{"command":"L","x":463,"y":216},{"command":"L","x":464,"y":216},{"command":"L","x":465,"y":216},{"command":"L","x":466,"y":216},{"command":"L","x":466,"y":216},{"command":"L","x":467,"y":216},{"command":"L","x":468,"y":216},{"command":"L","x":469,"y":216},{"command":"L","x":470,"y":216},{"command":"L","x":471,"y":216},{"command":"L","x":472,"y":216},{"command":"L","x":473,"y":216},{"command":"L","x":474,"y":216},{"command":"L","x":474,"y":216},{"command":"L","x":475,"y":216},{"command":"L","x":476,"y":216},{"command":"L","x":477,"y":216},{"command":"L","x":478,"y":216},{"command":"L","x":479,"y":216},{"command":"L","x":480,"y":216},{"command":"L","x":481,"y":216},{"command":"L","x":482,"y":216},{"command":"L","x":482,"y":216},{"command":"L","x":483,"y":216},{"command":"L","x":484,"y":216},{"command":"L","x":485,"y":216},{"command":"L","x":486,"y":216},{"command":"L","x":487,"y":216},{"command":"L","x":488,"y":216},{"command":"L","x":489,"y":216},{"command":"L","x":490,"y":216},{"command":"L","x":490,"y":216},{"command":"L","x":491,"y":216},{"command":"L","x":492,"y":216},{"command":"L","x":493,"y":216},{"command":"L","x":495,"y":216},{"command":"L","x":496,"y":216},{"command":"L","x":497,"y":216},{"command":"L","x":498,"y":216},{"command":"L","x":498,"y":216},{"command":"L","x":499,"y":216},{"command":"L","x":501,"y":216},{"command":"L","x":502,"y":216},{"command":"L","x":503,"y":216},{"command":"L","x":504,"y":216},{"command":"L","x":505,"y":216},{"command":"L","x":506,"y":216},{"command":"L","x":506,"y":216},{"command":"L","x":507,"y":216},{"command":"L","x":508,"y":216},{"command":"L","x":509,"y":216},{"command":"L","x":510,"y":216},{"command":"L","x":511,"y":216},{"command":"L","x":512,"y":216},{"command":"L","x":513,"y":216},{"command":"L","x":514,"y":216},{"command":"L","x":514,"y":216},{"command":"L","x":515,"y":216},{"command":"L","x":516,"y":216},{"command":"L","x":517,"y":216},{"command":"L","x":518,"y":216},{"command":"L","x":519,"y":216},{"command":"L","x":520,"y":216},{"command":"L","x":521,"y":216},{"command":"L","x":522,"y":216},{"command":"L","x":522,"y":216},{"command":"L","x":523,"y":216},{"command":"L","x":524,"y":216},{"command":"L","x":525,"y":216},{"command":"L","x":526,"y":216},{"command":"L","x":527,"y":216},{"command":"L","x":528,"y":216},{"command":"L","x":529,"y":216},{"command":"L","x":530,"y":216},{"command":"L","x":530,"y":216}]';
             }
             currentannotationSettings = this.annotationSettings();
-            this.viewer.annotation.addAnnotation(this.selectedAnnotation.annotationType, currentannotationSettings);
+            if (this.selectedAnnotation.annotationType === 'FreehandHighlight') {
+                currentannotationSettings.enableInkHighlight = true;
+                currentannotationSettings.strokeColor = this.selectedAnnotation.strokeColor || "#FFBF00";
+                currentannotationSettings.thickness = this.selectedAnnotation.thickness || 12;
+                this.viewer.annotation.addAnnotation("Ink", currentannotationSettings);
+            }
+            else {
+                this.viewer.annotation.addAnnotation(this.selectedAnnotation.annotationType, currentannotationSettings);
+            }
         }
         else if (this.selectedAnnotation.annotationType === 'StickyNotes') {
             this.viewer.annotation.addAnnotation(this.selectedAnnotation.annotationType, currentannotationSettings);
@@ -1328,7 +1407,21 @@ export class ProgrammaticOperations extends SampleBase {
             }
         }
         else if (currentannotation.shapeAnnotationType === "Ink") {
-            this.selectedAnnotation.annotationType = "Ink";
+            this.selectedAnnotation.annotationType = currentannotation.enableInkHighlight ? "FreehandHighlight" : "Ink";
+        }
+        else if (currentannotation.shapeAnnotationType === "FreeText") {
+            if (currentannotation.subject === "Callout" || currentannotation.calloutLines || currentannotation.lineEndingStyle) {
+                this.selectedAnnotation.annotationType = "Callout";
+            }
+            else {
+                this.selectedAnnotation.annotationType = "FreeText";
+            }
+        }
+        else if (currentannotation.shapeAnnotationType === "Link") {
+            this.selectedAnnotation.annotationType = "Link";
+        }
+        else if (currentannotation.shapeAnnotationType === "Polygon" && !currentannotation.indent && (currentannotation.borderStyle === "Cloud" || currentannotation.cloudIntensity)) {
+            this.selectedAnnotation.annotationType = "Cloud";
         }
         else if (currentannotation.shapeAnnotationType === "Line" || currentannotation.shapeAnnotationType === "Polyline" || currentannotation.shapeAnnotationType === "Square" || currentannotation.shapeAnnotationType === "Circle" || currentannotation.shapeAnnotationType === "Polygon" && currentannotation.indent) {
             if (currentannotation.vertexPoints) {
@@ -1463,14 +1556,14 @@ export class ProgrammaticOperations extends SampleBase {
                 this.selectedAnnotation.leaderLength = currentannotation.leaderLength;
             }
         }
-        else if (this.selectedAnnotation.annotationType === "Ink") {
+        else if (this.selectedAnnotation.annotationType === "Ink" || this.selectedAnnotation.annotationType === "FreehandHighlight") {
             this.selectedAnnotation.width = currentannotation.bounds.width;
             this.selectedAnnotation.height = currentannotation.bounds.height;
             this.selectedAnnotation.x = currentannotation.bounds.x;
             this.selectedAnnotation.y = currentannotation.bounds.y;
             this.selectedAnnotation.showInkAnnotationType = true;
         }
-        else if (this.selectedAnnotation.annotationType === "FreeText") {
+        else if (this.selectedAnnotation.annotationType === "FreeText" || this.selectedAnnotation.annotationType === "Callout") {
             this.selectedAnnotation.width = currentannotation.bounds.width;
             this.selectedAnnotation.height = currentannotation.bounds.height;
             this.selectedAnnotation.x = currentannotation.bounds.left;
@@ -1709,17 +1802,23 @@ export class ProgrammaticOperations extends SampleBase {
         if (shapeAnnotation == "Distance") {
             selectedAnnotation.leaderLength = 0;
         }
-        if (shapeAnnotation == "Rectangle" || shapeAnnotation == "Square" || shapeAnnotation == "Circle" || shapeAnnotation == "Radius") {
+        if (shapeAnnotation == "Rectangle" || shapeAnnotation == "Square" || shapeAnnotation == "Circle" || shapeAnnotation == "Radius" || shapeAnnotation == "Cloud") {
             selectedAnnotation.width = 100;
             selectedAnnotation.height = 100;
         }
-        else if (shapeAnnotation == "Ink") {
+        else if (shapeAnnotation == "Link") {
+            selectedAnnotation.width = 150;
+            selectedAnnotation.height = 75;
+            selectedAnnotation.strokeColor = "#1433e3";
+        }
+        else if (shapeAnnotation == "Ink" || shapeAnnotation == "FreehandHighlight") {
             selectedAnnotation.width = 150;
             selectedAnnotation.height = 60;
+            selectedAnnotation.fillColor = "#FFFFFF00";
             selectedAnnotation.showInkAnnotationType = true;
             selectedAnnotation.disableInkAnnotField = selectedAnnotation.annotationSelected;
         }
-        else if (shapeAnnotation == "FreeText") {
+        else if (shapeAnnotation == "FreeText" || shapeAnnotation == "Callout") {
             selectedAnnotation.width = 150;
             selectedAnnotation.height = 26.5;
             selectedAnnotation.fontFamily = "Helvetica";
@@ -1796,7 +1895,7 @@ export class ProgrammaticOperations extends SampleBase {
             selectedAnnotation.width = 0;
             selectedAnnotation.height = 0;
         }
-        if ((shapeAnnotation == "Highlight") || (shapeAnnotation == "Underline") || (shapeAnnotation == "Strikethrough") || (shapeAnnotation == "Squiggly") || shapeAnnotation == "FreeText") {
+        if ((shapeAnnotation == "Highlight") || (shapeAnnotation == "Underline") || (shapeAnnotation == "Strikethrough") || (shapeAnnotation == "Squiggly") || shapeAnnotation == "FreeText" || shapeAnnotation == "Callout") {
             selectedAnnotation.x = 10;
             selectedAnnotation.y = 10;
             if (selectedAnnotation.annotationType === 'Highlight') {
@@ -1843,7 +1942,7 @@ export class ProgrammaticOperations extends SampleBase {
     };
     updateChangesAnnotation = () => {
         let currentAnnotation = this.getAnnotationById(this.currentUpdateAnnotationID);
-        if (currentAnnotation) {
+        if (currentAnnotation && currentAnnotation.shapeAnnotationType !== "Link") {
             let updatedValues = this.annotationUpdate(currentAnnotation);
             this.viewer.annotation.editAnnotation(updatedValues);
             this.setState({
@@ -1974,7 +2073,7 @@ export class ProgrammaticOperations extends SampleBase {
                 });
             }
         }
-        else if (this.selectedAnnotation.annotationType === "Ink") {
+        else if (this.selectedAnnotation.annotationType === "Ink" || this.selectedAnnotation.annotationType === "FreehandHighlight") {
             currentAnnotation.bounds.width = this.selectedAnnotation.width;
             currentAnnotation.bounds.height = this.selectedAnnotation.height;
             currentAnnotation.bounds.x = this.selectedAnnotation.x;
@@ -2003,7 +2102,7 @@ export class ProgrammaticOperations extends SampleBase {
             currentAnnotation.bounds.left = this.selectedAnnotation.x;
             currentAnnotation.bounds.top = this.selectedAnnotation.y;
         }
-        else if (this.selectedAnnotation.annotationType === "FreeText") {
+        else if (this.selectedAnnotation.annotationType === "FreeText" || this.selectedAnnotation.annotationType === "Callout") {
             currentAnnotation.bounds.width = this.selectedAnnotation.width;
             currentAnnotation.bounds.height = this.selectedAnnotation.height;
             currentAnnotation.bounds.left = this.selectedAnnotation.x;

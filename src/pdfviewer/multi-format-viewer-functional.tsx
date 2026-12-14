@@ -122,7 +122,7 @@ function MultiFormatViewer() {
         'data': reader.result,
         'type': type
       })
-      const url = "http://localhost:62527/api/pdfviewer/LoadFile"
+      const url = "https://document.syncfusion.com/web-services/pdf-viewer/api/pdfviewer/LoadFile"
       let xhr = new XMLHttpRequest()
       xhr.open('Post', url, true)
       xhr.setRequestHeader('Content-type', 'application/json; charset=UTF-8')

@@ -40,7 +40,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     function verb(n) { return function (v) { return step([n, v]); }; }
     function step(op) {
         if (f) throw new TypeError("Generator is already executing.");
-        while (_) try {
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
             if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
             if (y = 0, t) op = [op[0] & 2, t.value];
             switch (op[0]) {
@@ -106,8 +106,8 @@ var VisibleDigitalSignature = /** @class */ (function (_super) {
         _this.msgError = "The document has been digitally signed, but it has been modified since it was signed and at least one signature is invalid";
         _this.msgSuccess = "The document has been digitally signed and all the signatures are valid";
         _this.pdfviewerApiPath = {
-            saveUrl: 'http://localhost:62527/api/FileUploader/Save',
-            removeUrl: 'http://localhost:62527/api/FileUploader/Remove'
+            saveUrl: 'https://document.syncfusion.com/web-services/pdf-viewer/api/FileUploader/Save',
+            removeUrl: 'https://document.syncfusion.com/web-services/pdf-viewer/api/FileUploader/Remove'
         };
         _this.tabHeaders = [
             { key: 0, text: 'Create new' },
@@ -145,7 +145,7 @@ var VisibleDigitalSignature = /** @class */ (function (_super) {
                                     headers: { 'Content-Type': 'application/json' },
                                     body: JSON.stringify(postData)
                                 };
-                                apiUrl = 'http://localhost:62527/api/pdfviewer/ValidateSignature';
+                                apiUrl = 'https://document.syncfusion.com/web-services/pdf-viewer/api/pdfviewer/ValidateSignature';
                                 fetch(apiUrl, options)
                                     .then(function (response) { return response.json(); })
                                     .then(function (body) {
@@ -297,7 +297,7 @@ var VisibleDigitalSignature = /** @class */ (function (_super) {
                         var request = new XMLHttpRequest();
                         var jsonObject = _this.getRequestBody(pdfData);
                         var requestData = JSON.stringify(jsonObject);
-                        request.open('POST', 'http://localhost:62527/api/pdfviewer/AddVisibleSignature', true);
+                        request.open('POST', 'https://document.syncfusion.com/web-services/pdf-viewer/api/pdfviewer/AddVisibleSignature', true);
                         request.setRequestHeader('Content-type', 'application/json charset=UTF-8');
                         request.onload = function () {
                             if (request.status === 200) {

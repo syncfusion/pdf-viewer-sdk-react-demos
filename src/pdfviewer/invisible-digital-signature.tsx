@@ -120,7 +120,7 @@ export class InvisibleDigitalSignature extends SampleBase<{}, StateType> {
                 break;
 
             case 'pdfviewer_sign':
-                var url = "http://localhost:62527/api/pdfviewer/AddSignature";
+                var url = "https://document.syncfusion.com/web-services/pdf-viewer/api/pdfviewer/AddSignature";
                 var proxy = this;
                 this.viewer.saveAsBlob().then(function (value) {
                     var reader = new FileReader();
@@ -169,7 +169,7 @@ export class InvisibleDigitalSignature extends SampleBase<{}, StateType> {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(postData)
         };
-        const apiUrl = 'http://localhost:62527/api/pdfviewer/ValidateSignature';
+        const apiUrl = 'https://document.syncfusion.com/web-services/pdf-viewer/api/pdfviewer/ValidateSignature';
         fetch(apiUrl, options)
             .then(response => response.json())
             .then(body => {
