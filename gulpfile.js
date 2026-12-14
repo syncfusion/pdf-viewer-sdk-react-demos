@@ -173,38 +173,251 @@ gulp.task('build', gulp.series(function (done) {
     done();
 }));
 
+var pkgJson = require('./package.json');
+var path = require('path');
+var SB_STUB_BASE = "import * as React from 'react';\n{{ripple}}\n" +
+    "export class SampleBase extends React.PureComponent {\n    rendereComplete() {\n        /**custom render complete function */\n    }\n" +
+    "    componentDidMount() {\n        setTimeout(() => {\n            this.rendereComplete();\n        });\n    }\n}\n";
+
+/** Lists the samples declared in every src/<category>/config.tsx (in config order). */
+function getConfigSamples() {
+    var ts = require('typescript');
+    var list = [];
+    glob.sync('./src/*/config.tsx').forEach(function (file) {
+        var out = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React } }).outputText;
+        var exp = {};
+        new Function('exports', 'require', out)(exp, require);
+        Object.keys(exp).forEach(function (key) {
+            if (Array.isArray(exp[key])) {
+                exp[key].forEach(function (sample) {
+                    var parts = sample.path.split('/');
+                    list.push({ category: parts[0], name: parts[1], title: sample.name, config: sample });
+                });
+            }
+        });
+    });
+    return list;
+}
+
+function countMatches(text, regex) {
+    return (text.match(regex) || []).length;
+}
+
+/** Finds the <div> whose opening line matches idRegex and returns the line range of the whole element. */
+function findDivRange(lines, idRegex) {
+    for (var i = 0; i < lines.length; i++) {
+        if (idRegex.test(lines[i]) && /<div\b/.test(lines[i])) {
+            var depth = 0;
+            for (var j = i; j < lines.length; j++) {
+                depth += countMatches(lines[j], /<div\b/g) - countMatches(lines[j], /<\/div>/g);
+                if (depth <= 0) {
+                    return { start: i, end: j };
+                }
+            }
+        }
+    }
+    return null;
+}
+
+function removeDiv(code, idRegex) {
+    var lines = code.split('\n');
+    var range = findDivRange(lines, idRegex);
+    while (range) {
+        lines.splice(range.start, range.end - range.start + 1);
+        range = findDivRange(lines, idRegex);
+    }
+    return lines.join('\n');
+}
+
+function extractDivContent(code, idRegex) {
+    var lines = code.split('\n');
+    var range = findDivRange(lines, idRegex);
+    if (!range || range.end - range.start < 2) {
+        return '';
+    }
+    return lines.slice(range.start + 1, range.end).join('\n').replace(/className=/g, 'class=').trim();
+}
+
+var ACTION_DESC_REGEX = /\bid=["']action-description["']/;
+var DESC_REGEX = /\bid=["']description["']/;
+
 // Generates the .jsx source view and the -stack.json (StackBlitz) files for each sample.
 gulp.task('source-files', gulp.series(function (done) {
     var ts = require('typescript');
     var files = glob.sync('./src/**/*.tsx', { ignore: ['./src/common/**', './src/**/*-routes.tsx', './src/**/config.tsx'] });
-    var indexHtml = fs.readFileSync('./build-assets/src/common/plnk-template/index.html', 'utf8');
+    var sfVersion = pkgJson.dependencies['@syncfusion/ej2-base'];
+    var stackHtml = fs.readFileSync('./build-assets/src/common/plnk-template/indexJs.html', 'utf8')
+        .replace(/{{:CDN_LINK}}/g, 'https://cdn.syncfusion.com/ej2/' + sfVersion + '/');
+    var transpile = function (code, jsx) {
+        return ts.transpileModule(code, { compilerOptions: { jsx: jsx, target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext } }).outputText;
+    };
     files.forEach(function (file) {
         var base = file.slice(0, -4);
         var dir = file.slice(0, file.lastIndexOf('/') + 1);
         var code = fs.readFileSync(file, 'utf8');
-        var jsx = ts.transpileModule(code, { compilerOptions: { jsx: ts.JsxEmit.Preserve, target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext } }).outputText;
-        fs.writeFileSync(base + '.jsx', jsx);
+        fs.writeFileSync(base + '.jsx', transpile(code, ts.JsxEmit.Preserve));
+        var jsx = transpile(code, ts.JsxEmit.Preserve);
         var css = '';
         var cssMatch = code.match(/import\s+['"]\.\/([^'"]+\.css)['"]/);
         if (cssMatch && fs.existsSync(dir + cssMatch[1])) {
             css = fs.readFileSync(dir + cssMatch[1], 'utf8');
         }
-        var name = (jsx.match(/export default (\w+)/) || jsx.match(/function (\w+)/) || [])[1];
-        var body = jsx.replace(/import[^;]+sample-base[^;]*;\r?\n?/g, '')
-            .replace(/import\s+\*\s+as\s+ReactDOM\s+from\s+['"]react-dom['"];?\r?\n?/, '')
+        var nameMatch = jsx.match(/export default (?:class |function )?(\w+)/) || jsx.match(/export (?:class|function) (\w+)/);
+        var name = nameMatch && nameMatch[1];
+        var body = jsx.replace(/import\s+\*\s+as\s+ReactDOM\s+from\s+['"]react-dom['"];?\r?\n?/, '')
             .replace(/import\s+['"]\.\/[^'"]+\.css['"];?/, "import './index.css';");
-        var js = "import { createRoot } from 'react-dom/client';\n" + body +
+        // Sample browser only helpers are not part of the standalone sample.
+        body = body.replace(/(?:React\.)?useEffect\(\s*\(\)\s*=>\s*\{\s*updateSampleSection\(\);?\s*\}\s*,\s*\[\s*\]\s*\);?[ \t]*\r?\n?/g, '')
+            .replace(/^[ \t]*updateSampleSection\(\);?[ \t]*\r?\n/gm, '');
+        body = removeDiv(removeDiv(body, ACTION_DESC_REGEX), DESC_REGEX);
+        body = body.replace(/(['"`])src\/pdfviewer\/images/g, '$1https://ej2.syncfusion.com/react/demos/src/pdfviewer/images');
+        var files$ = { 'index.css': css, 'index.html': stackHtml };
+        // Shared helper import -> local sample-base.js (only the names the sample still uses).
+        var sbImport = /import\s*\{([^}]*)\}\s*from\s*['"]\.\.\/common\/sample-base['"];?[ \t]*\r?\n?/;
+        var sbMatch = body.match(sbImport);
+        var sbExtra = '';
+        if (sbMatch) {
+            var rest = body.replace(sbImport, '');
+            var used = sbMatch[1].split(',').map(function (n) { return n.trim(); }).filter(function (n) {
+                return n && new RegExp('\\b' + n + '\\b').test(rest);
+            });
+            body = used.length ? body.replace(sbImport, "import { " + used.join(', ') + " } from './sample-base';\n") : rest;
+            if (used.length) {
+                used.filter(function (n) { return n !== 'SampleBase'; }).forEach(function (n) {
+                    sbExtra += 'export function ' + n + '() {}\n';
+                });
+                files$['sample-base.js'] = (used.indexOf('SampleBase') !== -1 ? SB_STUB_BASE : "import * as React from 'react';\n{{ripple}}\n") + sbExtra;
+            }
+        }
+        // Local helper modules (for example ./data) are shipped as plain JS files.
+        var localImport = /from\s+['"]\.\/([\w-]+)['"]/g;
+        var m;
+        while ((m = localImport.exec(body)) !== null) {
+            if (m[1] === 'sample-base') { continue; }
+            ['.ts', '.tsx'].some(function (ext) {
+                if (fs.existsSync(dir + m[1] + ext)) {
+                    files$[m[1] + '.js'] = transpile(fs.readFileSync(dir + m[1] + ext, 'utf8'), ts.JsxEmit.Preserve);
+                    return true;
+                }
+                return false;
+            });
+        }
+        // Dependencies are derived from the packages the sample imports.
+        var deps = { '@syncfusion/ej2-base': '*', '@syncfusion/ej2-react-base': '*' };
+        var depRegex = /from\s+['"](@syncfusion\/[^'"]+)['"]/g;
+        var d;
+        while ((d = depRegex.exec(body)) !== null) {
+            if (d[1] === '@syncfusion/ej2' || d[1].indexOf('@syncfusion/ej2/') === 0) {
+                deps['@syncfusion/ej2'] = '*';
+            } else {
+                deps[d[1]] = '*';
+                deps[d[1].replace('ej2-react-', 'ej2-')] = '*';
+            }
+        }
+        files$['index.js'] = "import { createRoot } from 'react-dom/client';\n" + body +
             "\nconst root = createRoot(document.getElementById('sample'));\nroot.render(<" + name + " />);";
-        fs.writeFileSync(base + '-stack.json', JSON.stringify({
-            'index.css': css, 'index.html': indexHtml, 'index.js': js,
-            dependencies: JSON.stringify({ '@syncfusion/ej2-base': '*', '@syncfusion/ej2-react-base': '*' })
-        }));
+        files$.dependencies = JSON.stringify(deps);
+        fs.writeFileSync(base + '-stack.json', JSON.stringify(files$));
     });
     done();
 }));
 
+/**
+ * "Open in New Window": generates a standalone page (pdfviewer/<sample>/index.html) and an entry file for every sample.
+ * The entries are bundled by the `new-window-bundle` task into pdfviewer/<sample>/app/index.min.js + pdfviewer.min.js.
+ */
+gulp.task('new-window-pages', gulp.series(function (done) {
+    var ts = require('typescript');
+    var template = fs.readFileSync('./build-assets/src/common/plnk-template/index.html', 'utf8')
+        .replace(/[ \t]*<script src="https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/systemjs[^>]*><\/script>\r?\n?/, '')
+        .replace(/[ \t]*<link href="index\.css" rel="stylesheet" \/>\r?\n?/, '')
+        .replace(/{{:CDN_LINK}}/g, '../../styles/');
+    var base = fs.readFileSync('./build-assets/src/common/plnk-template/sample-base.tsx', 'utf8') +
+        '\nexport function updateAISampleSection(): void {}\n';
+    shelljs.mkdir('-p', './samples');
+    fs.writeFileSync('./samples/sample-base.js', ts.transpileModule(base, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES5 } }).outputText);
+    var samples = getConfigSamples().filter(function (s) {
+        return fs.existsSync('./src/' + s.category + '/' + s.name + '.tsx');
+    });
+    samples.forEach(function (sample, index) {
+        var cat = sample.category;
+        var tsx = fs.readFileSync('./src/' + cat + '/' + sample.name + '.tsx', 'utf8');
+        var prev = samples[index - 1];
+        var next = samples[index + 1];
+        var ft = cat === 'pdfviewer' ? 'pdf-viewer' : cat;
+        var title = sample.title.trim();
+        var desc = extractDivContent(tsx, DESC_REGEX) || (sample.config.description || '');
+        var html = template
+            .replace(/{{:title}}/g, 'React PDF Viewer ' + title + ' Example - Syncfusion Demos')
+            .replace(/{{:meta}}/g, 'This example demonstrates the ' + title + ' in React PDF Viewer Component. Explore here for more details.')
+            .replace(/{{:canonical}}/g, cat + '/' + sample.name + '/')
+            .replace(/{{:header2-ft}}/g, ft)
+            .replace(/{{:header2}}/g, ft)
+            .replace(/{{:crumb-hash}}/g, '')
+            .replace(/{{:header}}/g, cat.charAt(0).toUpperCase() + cat.slice(1))
+            .replace(/{{:header1}}/g, function () { return title; })
+            .replace(/{{:anchor-prev}}/g, prev ? 'href="../' + prev.name + '/"' : '')
+            .replace(/{{:disabled-prev}}/g, prev ? '' : 'e-disabled')
+            .replace(/{{:anchor-next}}/g, next ? 'href="../' + next.name + '/"' : '')
+            .replace(/{{:disabled-next}}/g, next ? '' : 'e-disabled')
+            .replace(/{{:action-description}}/g, function () { return extractDivContent(tsx, ACTION_DESC_REGEX) || (sample.config.description || ''); })
+            .replace(/{{:description}}/g, function () { return desc; })
+            .replace(/{{:repoScript}}/g, cat + '.min.js');
+        var pageDir = './' + cat + '/' + sample.name + '/';
+        shelljs.mkdir('-p', pageDir);
+        fs.writeFileSync(pageDir + 'index.html', html);
+        var entryDir = './samples/' + cat + '/' + sample.name + '/app/';
+        shelljs.mkdir('-p', entryDir);
+        fs.writeFileSync(entryDir + 'index.js',
+            "var React = require('react');\nvar client = require('react-dom/client');\n" +
+            "var mod = require('../../../../src/" + cat + '/' + sample.name + ".js');\n" +
+            "var Sample = mod.default || mod[Object.keys(mod).filter(function (k) { return typeof mod[k] === 'function'; })[0]];\n" +
+            "client.createRoot(document.getElementById('sample')).render(React.createElement(Sample));\n");
+    });
+    done();
+}));
+
+gulp.task('new-window-bundle', function (done) {
+    var categories = {};
+    getConfigSamples().forEach(function (s) {
+        if (fs.existsSync('./samples/' + s.category + '/' + s.name + '/app/index.js')) {
+            (categories[s.category] = categories[s.category] || {})[s.category + '/' + s.name + '/app/index.min'] = './samples/' + s.category + '/' + s.name + '/app/index.js';
+        }
+    });
+    var sampleBase = path.resolve('./samples/sample-base.js');
+    var configs = Object.keys(categories).map(function (cat) {
+        return {
+            mode: 'production',
+            context: path.resolve('.'),
+            entry: categories[cat],
+            output: { path: path.resolve('.'), filename: '[name].js' },
+            devtool: false,
+            optimization: {
+                minimize: false,
+                runtimeChunk: false,
+                splitChunks: { cacheGroups: { vendor: { test: /node_modules/, chunks: 'initial', name: cat + '.min', priority: 10, enforce: true } } }
+            },
+            module: webpackConfig.module,
+            plugins: [new webpack.NormalModuleReplacementPlugin(/^\.\.\/common\/sample-base$/, function (resource) {
+                resource.request = sampleBase;
+            })]
+        };
+    });
+    if (!configs.length) {
+        return done();
+    }
+    webpack(configs, function (err, stats) {
+        if (err || stats.hasErrors()) {
+            console.error(err || stats.toString({ all: false, errors: true }));
+            return done(err || new Error('new-window bundle failed'));
+        }
+        done();
+    });
+});
+gulp.task('new-window', gulp.series('new-window-pages', 'new-window-bundle'));
+
 gulp.task('react-build', gulp.series(function (done) {
-    runSequence('copy-assets','create-locale','generate-router','source-files','styles','scripts','bundle', done);
+    runSequence('copy-assets','create-locale','generate-router','source-files','styles','scripts','bundle','new-window', done);
 }));
 
 gulp.task('bundle', gulp.series(function () {
@@ -213,144 +426,6 @@ gulp.task('bundle', gulp.series(function () {
     .pipe(gulp.dest('dist/'));
 }));
 
-gulp.task('plnkr-json', gulp.series(function(done) {
-    var files = glob.sync('./src/**/*.tsx', { silent: true, ignore: [
-        './src/common/**/*.tsx', './src/**/*-routes.tsx', './src/**/config.tsx'] });
-    var sys = fs.readFileSync('./src/common/plnk-template/systemjs.config.js','utf8');
-    var ind = fs.readFileSync('./src/common/plnk-template/index.html', 'utf8');
-    var sBase = fs.readFileSync('./src/common/plnk-template/sample-base.tsx', 'utf8');
-    var propPane = fs.readFileSync('./src/common/property-pane.tsx', 'utf8');
-    var ajaxRegex = /Ajax\(\'\.\/src\//;
-    var sbRegex = /(import[^;]+sample-base[^;]+;)/;
-    var gJsonRegex = /import[^;]+\.json[^;]+;/g;
-    var jsonRegex = /import[^;]+\.json[^;]+;/;
-    var imgRegex = /(<img[^\/]+\/)|(imageUrl)|(background-image: url\((\'|\"|)(\.\/|)src)|((\'|\")(\.\/|)src\/[^\'\"]+.png(\'|\"))/;
-    var srcRegex = /(\.\/|)src\//;
-    var aSrcRegex = /('|")\.\/src[^'"]+('|")/;
-    var cPathRegex = /..\/common\//g;
-    var pathRegex = /\'[^\']+\'/;
-    var quotesRegex = /(\'|\")/g;
-    var impRegex = /import[^;]+\.\/[^;]+;/g;
-    var slashRegex = /\.\//;
-    var impCssRegex = /import[^'"]+('|")[^'"]+css('|")(;|)/;
-    var impPropRegex = /import[^;]+\/property-pane[^;]+;/
-    var classRegex = /class [^ ]+/;
-    var bgRegex = /background-image: url\(\'\.\/src/g;
-    var render = '\nReactDOM.render(<{{:Comp}} />, document.getElementById(\'sample\'));';
-    var dSrc = 'demos/src/';
-    var link = 'http://cdn.syncfusion.com/ej2/'; //Dependency Packages Link
-    var sbLink = 'http://ej2.syncfusion.com/react/'; //Sample Browser support Link
-    sys = sys.replace(/{{:CDN_LINK}}/g, link);
-    ind = ind.replace(/{{:CDN_LINK}}/g, link);
-    var comp;
-    for(var i = 0; i < files.length; i++) {
-        var plnkr = { 'index.css': '' };
-        var name = files[i].slice(files[i].lastIndexOf('/') + 1, files[i].indexOf('.tsx'));
-        var path = files[i].slice(0, files[i].lastIndexOf('/') + 1);
-        var tsxFile = fs.readFileSync(files[i], 'utf8');
-        var className = tsxFile.match(classRegex)[0].slice(6);
-        //CSS imports processing
-        if(impCssRegex.test(tsxFile)) {
-            var styleName = tsxFile.match(impCssRegex)[0].match(/(\'|\")[^\'\"]+(\'|\")/)[0].replace(quotesRegex,'').slice(2);
-            var cfile = fs.readFileSync(path + styleName, 'utf8');
-            if(imgRegex.test(cfile)) {
-                var clines = cfile.split('\n');
-                for(var x = 0; x < clines.length; x++) {
-                    if(imgRegex.test(clines[x])) {
-                        clines[x] = clines[x].replace(srcRegex, sbLink + dSrc);
-                    }
-                }
-                cfile = clines.join('\n');
-            }
-            plnkr['index.css'] = cfile;
-        }
-        //Sample-Base Processing
-        tsxFile = tsxFile.replace(sbRegex, 'import { SampleBase } from \'./sample-base\';').replace(impCssRegex, '');
-        //Property-pane Processing
-        if(impPropRegex.test(tsxFile)) {
-            tsxFile = tsxFile.replace(impPropRegex, 'import { PropertyPane } from \'./property-pane\';');
-            plnkr['app/property-pane.tsx'] = propPane;
-        }
-        tsxFile = tsxFile + '\nReactDOM.render(<' + className + ' />, document.getElementById(\'sample\'));';
-        tsxFile = getStringWithOutDescription(tsxFile, /id(| )=(| )('|")description/);
-        tsxFile = getStringWithOutDescription(tsxFile, /('|")action-description/);
-        //Background Image Processing
-        if(bgRegex.test(tsxFile)) {
-            var tLines = tsxFile.split('\n');
-            for (var j = 0; j < tLines.length; j++) {
-                if(bgRegex.test(tLines[j])) {
-                    tLines[j] = tLines[j].slice(0, tLines[j].indexOf('./src')) + 
-                        sbLink + 'demos/' + tLines[j].slice(tLines[j].indexOf('src/'));
-                }
-            }
-            tsxFile = tLines.join('\n');
-        }
-        //Imports Processing other than css, sample base, property-pane, json
-        var imports = tsxFile.match(impRegex);
-        if(imports.length) {
-            for(var y = 0; y < imports.length; y++) {
-                if(!sbRegex.test(imports[y]) && !impPropRegex.test(imports[y]) && !jsonRegex.test(imports[y])) {
-                    var imFile = imports[y].match(pathRegex)[0].replace(quotesRegex,'').slice(2);
-                    plnkr[ imFile ] = fs.readFileSync(path + imFile + '.ts', 'utf8');
-                    tsxFile = tsxFile.replace(imports[y], imports[y].replace(slashRegex, '../'));
-                }
-            }
-        }
-        //Img processing - sbLink
-        if(imgRegex.test(tsxFile)) {
-            var tlines = tsxFile.split('\n');
-            for(var x = 0; x < tlines.length; x++) {
-                if(imgRegex.test(tlines[x])) {
-                    tlines[x] = tlines[x].replace(srcRegex, sbLink + dSrc);
-                }
-            }
-            tsxFile = tlines.join('\n');
-        }
-        //Ajax online link processing - sbLink
-        if(ajaxRegex.test(tsxFile)) {
-            var tslines = tsxFile.split('\n');
-            for(var z = 0; z < tslines.length; z++) {
-                if(ajaxRegex.test(tslines[z])) {
-                    var aFile = tslines[z].match(aSrcRegex)[0].replace(/\'/g, '').replace(/\"/g, '');
-                    plnkr[aFile.slice(2)] = fs.readFileSync(aFile, 'utf8');
-                }
-            }
-            tsxFile = tslines.join('\n');
-        }
-        //JSON imports processing
-        if(jsonRegex.test(tsxFile)) {
-            var jsonImports = tsxFile.match(gJsonRegex);
-            for(var a = 0; a < jsonImports.length; a++) {
-                var jFile = jsonImports[a].match(/\'[^\']+\'/)[0].replace(quotesRegex,'');
-                plnkr['app' + jFile.slice(2)] = fs.readFileSync(path + jFile, 'utf8');
-            }
-        }
-        //JSON imports path processing
-        if(cPathRegex.test(tsxFile)) {
-            tsxFile = tsxFile.replace(cPathRegex, './common/');
-        }
-        plnkr['systemjs.config.js'] = sys;
-        plnkr['index.html'] = ind;
-        plnkr['app/index.tsx'] = tsxFile;
-        plnkr['app/sample-base.tsx'] = sBase;
-        fs.writeFileSync(path + name + '-plnkr.json', JSON.stringify(plnkr), 'utf8');            
-        var samplePath = 'samples' + path.slice(5) + name;
-        shelljs.mkdir('-p', samplePath);
-        samplePath += '/';
-        var plFiles = Object.keys(plnkr);
-        for (var p = 0; p < plFiles.length; p++) {
-            if (plFiles[p].split('/').length === 1) {
-                fs.writeFileSync(samplePath + plFiles[p], plnkr[plFiles[p]]);
-            } else {
-                var dirPath = plFiles[p].split('/');
-                shelljs.mkdir('-p', (samplePath + dirPath.splice(0, dirPath.length - 1).join('/')));
-                fs.writeFileSync(samplePath + plFiles[p], plnkr[plFiles[p]]);
-            }
-        }
-
-    }
-    done();
-}));
 function getStringWithOutDescription(code, descRegex) {
         var lines = code.split('\n');
         var desStartLine = null;
