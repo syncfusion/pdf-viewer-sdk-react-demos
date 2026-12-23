@@ -223,7 +223,7 @@ function Summarizer() {
                 </div>
                 <div id="e-pv-right-container" style={{ display: 'none' }} ref={container => rightContainer = container}>
                     <div id="container-ai-assist">
-                        <AIAssistViewComponent ref={(aiAssistView) => aiAssistViewInst = aiAssistView} id="e-pv-defaultAIAssistView" promptPlaceholder="Type your prompt for assistance..." promptSuggestionsHeader="Suggested Prompts" responseIconCss="e-icons e-assistview-icon" views={assistViews} toolbarSettings={assistViewToolbarSettings} width="100%" height="100vh" bannerTemplate={bannerViewTemplate} promptRequest={promptRequestToAI}></AIAssistViewComponent>
+                        <AIAssistViewComponent ref={(aiAssistView) => aiAssistViewInst = aiAssistView} id="e-pv-defaultAIAssistView" promptPlaceholder="Type your prompt for assistance..." promptSuggestionsHeader="Suggested Prompts" assistantIcon="e-icons e-assistview-icon" views={assistViews} toolbarSettings={assistViewToolbarSettings} width="100%" height="100vh" bannerTemplate={bannerViewTemplate} promptRequest={promptRequestToAI}></AIAssistViewComponent>
                     </div>
                 </div>
             </div>
